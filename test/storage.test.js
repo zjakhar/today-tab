@@ -63,7 +63,11 @@ test("the largest possible state fits sync's per-item quota", () => {
     state = L.addTask(state, "x".repeat(120), `id${i}`, { eventId: `outlook:${"A".repeat(200)}${i}` });
   }
   const days = Array.from({ length: 400 }, (_, i) => L.addDays(DAY, -i - 1)).reverse();
-  state = { ...state, completedDays: days };
+  // A game with the largest possible numbers in every category.
+  const big = Number.MAX_SAFE_INTEGER;
+  const byCategory = Object.fromEntries(L.CATEGORIES.map((c) => [c.id, big]));
+  state = { ...state, completedDays: days, game: { xp: big, byCategory, bankedDate: DAY } };
+  assert.equal(L.isValidState(state), true);
 
   for (const [key, value] of Object.entries(S.toSyncItems(state))) {
     const size = S.itemSize(key, value);

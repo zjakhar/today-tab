@@ -76,7 +76,7 @@ export async function openNewTab(page, storage) {
 }
 
 /** A saved task state (current version), as the two sync items storage.js writes. */
-export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 2 } = {}) {
+export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 3, game } = {}) {
   const defaults = (i) => ({ id: `t${i}`, done: false, priority: 4, category: null });
   return {
     todayTab: {
@@ -85,6 +85,8 @@ export function savedState({ tasks = [], completedDays = [], date = TODAY, versi
         date,
         tasks: tasks.map((t, i) => (typeof t === "string" ? { ...defaults(i), text: t } : { ...defaults(i), ...t })),
       },
+      // v3 adds the game object; older versions are written without it, as they really were.
+      ...(version >= 3 && { game: { xp: 0, byCategory: {}, bankedDate: null, ...game } }),
     },
     todayTabHistory: { completedDays },
   };

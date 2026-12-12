@@ -26,6 +26,7 @@ const SAMPLE = {
       { text: "Reply to landlord", category: "social" },
     ],
     completedDays: ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+    game: { xp: 520, byCategory: { fitness: 180, learning: 140, planning: 90, social: 60, health: 50 }, bankedDate: "2026-12-11" },
   }),
   todayTabCalendar: {
     outlook: {

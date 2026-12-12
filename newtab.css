@@ -310,6 +310,65 @@ a.event-title:hover { text-decoration: underline; }
   text-decoration: none;
 }
 
+/* ---- Level and XP ---- */
+
+h1:has(+ .level:not([hidden])) { margin-bottom: 14px; }
+
+.level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 36px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.level[hidden] { display: none; }
+
+.level-name {
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.xp-bar {
+  flex: 0 1 180px;
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  appearance: none;
+}
+
+.xp-bar::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.xp-bar::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: width 0.4s ease; }
+
+.xp-text { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.xp-gain {
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.xp-gain.show { animation: xp-gain 2.4s ease-out; }
+.xp-gain.level-up { color: var(--p2); }
+
+@keyframes xp-gain {
+  0% { opacity: 0; transform: translateY(6px); }
+  12% { opacity: 1; transform: translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-gain.show { animation: xp-gain-still 2.4s step-end; }
+  .xp-bar::-webkit-progress-value { transition: none; }
+  @keyframes xp-gain-still { 0% { opacity: 1; } 100% { opacity: 0; } }
+}
+
 /* ---- Priority and category ---- */
 
 :root {

@@ -50,10 +50,13 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ### XP engine (shared by every skin)
 
-- Completing a task gives XP. Suggested values: p1 = 30, p2 = 20, p3 = 10, other = 5
-- Bonus XP for finishing all 3 for the day and for streak milestones (3, 7, 30 days)
-- The level curve gets steeper with each level (for example XP needed = 100 × level^1.5)
-- Keep the engine in its own module with no UI code, so every skin can reuse it and it can be unit-tested
+- [x] Completing a task gives XP: P1 = 30, P2 = 20, P3 = 10, none = 5. Every task earns XP, not only the Top 3
+- [x] Bonus XP for finishing the Top 3 (+25) and for streak milestones (3, 7, 30 days: +50, +100, +300), set in `src/data/xp-rules.json`
+- [x] The level curve gets steeper with each level: XP needed = 100 × level^1.5
+- [x] The engine is its own module (`src/xp.js`) with no UI code, covered by unit tests
+- [x] Today's XP is derived from today's tasks, so unchecking takes it back (no farming); it's banked at midnight. Saved state is version 3
+- [x] XP per category is tracked, ready for Hero mode stats
+- [x] A level and XP bar under the date, and a "+20 XP" note on checking a task off
 
 ### Task priority and category (first step)
 

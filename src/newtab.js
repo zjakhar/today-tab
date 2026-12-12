@@ -3,6 +3,7 @@
 
 import * as logic from "./logic.js";
 import * as storage from "./storage.js";
+import * as xp from "./xp.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
 
 const els = {
@@ -16,6 +17,11 @@ const els = {
   streak: document.getElementById("streak"),
   taskSection: document.getElementById("task-section"),
   updateNotice: document.getElementById("update-notice"),
+  level: document.getElementById("level"),
+  levelNumber: document.getElementById("level-number"),
+  xpBar: document.getElementById("xp-bar"),
+  xpText: document.getElementById("xp-text"),
+  xpGain: document.getElementById("xp-gain"),
 };
 
 let state;
@@ -275,7 +281,12 @@ function taskRow(task) {
   check.type = "checkbox";
   check.checked = task.done;
   check.setAttribute("aria-label", `Mark "${task.text}" done`);
-  check.addEventListener("change", () => commit(logic.toggleTask(state, task.id)));
+  check.addEventListener("change", () => {
+    const before = logic.totalXp(state);
+    const next = logic.toggleTask(state, task.id);
+    showXpGain(before, logic.totalXp(next), logic.todayXp(next).topThree > logic.todayXp(state).topThree);
+    commit(next);
+  });
 
   const text = document.createElement("input");
   text.type = "text";
@@ -385,9 +396,36 @@ function render() {
 
   renderCalendar(); // event "+" buttons depend on which events are already on the list
 
+  renderLevel();
+
   const days = logic.streak(state);
   els.streak.textContent = days === 0 ? "Start a streak today" : `${days}-day streak`;
   els.streak.classList.toggle("active", days > 0);
+}
+
+function renderLevel() {
+  const info = xp.levelInfo(logic.totalXp(state));
+  els.level.hidden = false;
+  els.levelNumber.textContent = info.level;
+  els.xpBar.max = info.xpForNext;
+  els.xpBar.value = info.xpIntoLevel;
+  els.xpText.textContent = `${info.xpIntoLevel} / ${info.xpForNext} XP`;
+  els.xpBar.setAttribute("aria-label", `Level ${info.level}: ${info.xpIntoLevel} of ${info.xpForNext} XP to level ${info.level + 1}`);
+}
+
+/** "+20 XP" next to the bar after checking a task off; also read out by screen readers. */
+function showXpGain(before, after, topThree) {
+  const gained = after - before;
+  if (gained <= 0) return; // unchecking quietly takes XP back
+  const levelUp = xp.levelInfo(after).level > xp.levelInfo(before).level;
+  const parts = [`+${gained} XP`];
+  if (topThree) parts.push("Top 3 done");
+  if (levelUp) parts.push(`Level ${xp.levelInfo(after).level}!`);
+  els.xpGain.textContent = parts.join(" · ");
+  els.xpGain.classList.toggle("level-up", levelUp);
+  els.xpGain.classList.remove("show");
+  void els.xpGain.offsetWidth; // restart the animation if it's already running
+  els.xpGain.classList.add("show");
 }
 
 /**

@@ -2,9 +2,11 @@
 // Every function returns a new state object instead of mutating the one it was given.
 
 import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };
+import * as xp from "./xp.js";
 
 // v2: every task has a priority (1–4, 4 = none) and a category (an id from task-options.json, or null).
-export const STATE_VERSION = 2;
+// v3: a "game" object holds banked XP (see xp.js). Today's XP isn't stored; it comes from today's tasks.
+export const STATE_VERSION = 3;
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
 const MAX_HISTORY_DAYS = 400;
@@ -66,6 +68,7 @@ export function createState(today = dateKey()) {
     version: STATE_VERSION,
     day: { date: today, tasks: [] },
     completedDays: [],
+    game: xp.createGame(),
   };
 }
 
@@ -80,6 +83,8 @@ const MIGRATIONS = {
       tasks: (state.day?.tasks ?? []).map((t) => ({ ...t, priority: DEFAULT_PRIORITY, category: null })),
     },
   }),
+  // v2 → v3: XP starts at zero. Past days aren't credited: their tasks weren't kept.
+  2: (state) => ({ ...state, version: 3, game: xp.createGame() }),
 };
 
 /**
@@ -135,8 +140,20 @@ export function isValidState(state) {
 
   return (
     Array.isArray(completedDays) &&
-    completedDays.every((d) => typeof d === "string" && DATE_KEY.test(d))
+    completedDays.every((d) => typeof d === "string" && DATE_KEY.test(d)) &&
+    isValidGame(state.game)
   );
+}
+
+const isXpAmount = (n) => Number.isSafeInteger(n) && n >= 0;
+
+function isValidGame(game) {
+  if (game === null || typeof game !== "object") return false;
+  if (!isXpAmount(game.xp)) return false;
+  if (game.bankedDate !== null && !(typeof game.bankedDate === "string" && DATE_KEY.test(game.bankedDate))) return false;
+  const { byCategory } = game;
+  if (byCategory === null || typeof byCategory !== "object" || Array.isArray(byCategory)) return false;
+  return Object.entries(byCategory).every(([id, n]) => CATEGORY_IDS.has(id) && isXpAmount(n));
 }
 
 /**
@@ -147,11 +164,37 @@ export function isValidState(state) {
  */
 export function startDay(state, today = dateKey()) {
   if (state.day.date === today) return state;
+  // Bank the finished day's XP before its done tasks are cleared.
+  const game = xp.bankDay(state.game, state.day.date, earnedOn(state, state.day));
   const carried = state.day.tasks
     .filter((t) => !t.done)
     .map(({ eventId, ...task }) => task)
     .slice(0, MAX_TASKS);
-  return { ...state, day: { date: today, tasks: carried } };
+  return { ...state, game, day: { date: today, tasks: carried } };
+}
+
+// ---- XP (the rules are in xp.js; these connect them to the task state) ----
+
+function earnedOn(state, day) {
+  const dayComplete = isDayComplete(day);
+  return xp.dayXp({ tasks: day.tasks, dayComplete, streakDays: dayComplete ? streak(state, day.date) : 0 });
+}
+
+/** XP earned so far today. Changes as tasks are checked and unchecked. */
+export function todayXp(state) {
+  return earnedOn(state, state.day);
+}
+
+/** Banked XP plus today's: the number levels are worked out from. */
+export function totalXp(state) {
+  return state.game.xp + todayXp(state).total;
+}
+
+/** XP per category (banked plus today), for stats in Hero mode and the other skins. */
+export function categoryXp(state) {
+  const totals = { ...state.game.byCategory };
+  for (const [id, n] of Object.entries(todayXp(state).byCategory)) totals[id] = (totals[id] ?? 0) + n;
+  return totals;
 }
 
 /** The Top 3: the first FOCUS_COUNT tasks. Anything after them is "also today". */

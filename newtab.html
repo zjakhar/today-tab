@@ -11,6 +11,12 @@
     <header>
       <p id="greeting" class="greeting"></p>
       <h1 id="date"></h1>
+      <div id="level" class="level" hidden>
+        <span class="level-name">Level <span id="level-number"></span></span>
+        <progress id="xp-bar" class="xp-bar" max="100" value="0"></progress>
+        <span id="xp-text" class="xp-text"></span>
+        <span id="xp-gain" class="xp-gain" aria-live="polite"></span>
+      </div>
     </header>
 
     <p id="update-notice" class="update-notice" role="alert" hidden>

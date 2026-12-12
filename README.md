@@ -19,8 +19,11 @@ The long-term plan, turning finished tasks into an RPG-style game, is in [ROADMA
   *Also today*. Finish all of the Top 3 to keep your streak going.
 - **Priority and category.** Give a task a priority (P1–P3) and a category (Fitness, Learning,
   Social, Money & planning, Health & home) from its menu, or type them as you add it:
-  `Run 5k p1 #fitness`. Aliases work too (`#gym`, `#coding`, `#email`…). They'll drive XP and
-  character stats in v2.
+  `Run 5k p1 #fitness`. Aliases work too (`#gym`, `#coding`, `#email`…).
+- **XP and levels.** Finishing a task earns XP by priority (P1 30, P2 20, P3 10, none 5), plus
+  +25 for finishing the Top 3 and +50 / +100 / +300 on reaching a 3-, 7- or 30-day streak. Your
+  level and XP bar sit under the date. Unchecking a task takes its XP back, and each night the
+  day's XP is banked. XP per category is kept too, for Hero mode's stats.
 - **Streak.** Consecutive days with the Top 3 done. Today doesn't break it until the day is over;
   with no streak, the footer reads *Start a streak today*.
 - **Drag to reorder.** Grab a task anywhere on its card, or press **Alt+↑ / Alt+↓** while editing.
@@ -100,6 +103,8 @@ A failed run uploads the Playwright report and traces (`npx playwright show-trac
 | `manifest.json` | Manifest V3: new-tab override, `storage` and `identity` permissions, Google OAuth client, fixed `key` |
 | `newtab.html`, `newtab.css` | The page |
 | `src/logic.js` | Pure task logic: Top 3, streak, carry-over, priority/category shortcuts, validation, migrations. No DOM, no `chrome.*` |
+| `src/xp.js` | The XP engine: task and day XP, bonuses, banking, the level curve. Pure, shared by every future skin |
+| `src/data/xp-rules.json` | Bonus sizes and the level curve, so they can be tuned without code changes |
 | `src/data/task-options.json` | Priorities (with their XP) and categories (with the stat each raises, and aliases). Data, not code |
 | `src/calendar.js` | Pure calendar logic: parsing Google and Outlook responses, filtering, sorting, cache freshness |
 | `src/storage.js` | `chrome.storage.sync` for tasks (two items, batched writes), `storage.local` for the calendar cache and tokens |

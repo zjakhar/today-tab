@@ -61,12 +61,12 @@ test.describe("priority and category", () => {
     await expect(await pills(page, "Stretch 10 min")).toHaveText(["P3", "Health & home"]);
   });
 
-  test("version 1 data in sync is upgraded on load", async ({ page }) => {
+  test("version 1 data in sync is upgraded to the current version on load", async ({ page }) => {
     await openNewTab(page, savedState({ version: 1, tasks: [{ text: "Old task", priority: undefined, category: undefined }] }));
     await expect.poll(() => taskTexts(page)).toEqual(["Old task"]);
     await expect
       .poll(async () => (await readStorage(page, "sync")).todayTab)
-      .toMatchObject({ version: 2, day: { tasks: [{ text: "Old task", priority: 4, category: null }] } });
+      .toMatchObject({ version: 3, day: { tasks: [{ text: "Old task", priority: 4, category: null }] } });
   });
 
   test("data from a newer version is never overwritten: the page asks for an update", async ({ page }) => {

@@ -173,7 +173,7 @@ test("new tasks default to no priority and no category", () => {
   const [task] = L.addTask(L.createState(DAY), "Plain", "1").day.tasks;
   assert.equal(task.priority, L.DEFAULT_PRIORITY);
   assert.equal(task.category, null);
-  assert.equal(L.createState(DAY).version, 2);
+  assert.equal(L.createState(DAY).version, L.STATE_VERSION);
 });
 
 test("parseTaskInput pulls out p1–p4 and #category (or an alias)", () => {
@@ -231,7 +231,8 @@ test("migrate upgrades v1 data: tasks get no priority and no category", () => {
     completedDays: ["2026-12-11"],
   };
   const v2 = L.migrate(v1, DAY);
-  assert.equal(v2.version, 2);
+  assert.equal(v2.version, L.STATE_VERSION);
+  assert.deepEqual(v2.game, { xp: 0, byCategory: {}, bankedDate: null });
   assert.deepEqual(v2.day.tasks[0], { id: "a", text: "Old", done: true, eventId: "outlook:x", priority: 4, category: null });
   assert.deepEqual(v2.completedDays, ["2026-12-11"]);
   assert.equal(L.isValidState(v2), true);

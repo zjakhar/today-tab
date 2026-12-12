@@ -1,0 +1,9 @@
+{
+  "topThreeBonus": 25,
+  "streakMilestones": [
+    { "days": 3, "xp": 50 },
+    { "days": 7, "xp": 100 },
+    { "days": 30, "xp": 300 }
+  ],
+  "levelCurve": { "base": 100, "exponent": 1.5 }
+}
