@@ -1,0 +1,107 @@
+// Generates the README screenshots in docs/screenshots/. Run with `npm run screenshots`.
+// Not part of the test suite or CI: it only uses Playwright to drive the real extension with
+// sample data, at a fixed date and time, so the images can be regenerated whenever the UI changes.
+
+import { test } from "@playwright/test";
+import { launchWithExtension, openNewTab, savedState, taskRow, at, NOW, TODAY } from "../e2e/fixtures.js";
+
+const OUT = "docs/screenshots";
+
+const event = (id, title, from, to) => ({
+  id,
+  title,
+  allDay: false,
+  start: at(from).getTime(),
+  end: at(to).getTime(),
+  link: null,
+});
+
+const SAMPLE = {
+  ...savedState({
+    tasks: [
+      { text: "Finish the Q4 report draft", done: true },
+      "Review Sam's pull request",
+      "30-minute run",
+      "Book dentist appointment",
+      "Reply to landlord",
+    ],
+    completedDays: ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+  }),
+  todayTabCalendar: {
+    outlook: {
+      connected: true,
+      date: TODAY,
+      fetchedAt: NOW.getTime(),
+      events: [event("o1", "Team standup", "08:45", "09:15"), event("o2", "Lunch with Priya", "12:30", "13:30")],
+    },
+    google: {
+      connected: true,
+      date: TODAY,
+      fetchedAt: NOW.getTime(),
+      events: [
+        event("g1", "Gym class", "17:30", "18:30"),
+        { id: "g2", title: "Mom's birthday", allDay: true, start: TODAY, end: "2026-12-13", link: null },
+      ],
+    },
+  },
+};
+
+async function open({ colorScheme = "light", data = SAMPLE } = {}) {
+  const context = await launchWithExtension({
+    viewport: { width: 900, height: 900 },
+    deviceScaleFactor: 2, // crisp on high-DPI screens
+    colorScheme,
+  });
+  const page = context.pages()[0] ?? (await context.newPage());
+  await openNewTab(page, data);
+  await page.mouse.move(0, 0); // no hover styling in the shot
+  return { context, page };
+}
+
+const shoot = (page, name) => page.locator("main").screenshot({ path: `${OUT}/${name}.png`, animations: "disabled" });
+
+test("main view, light", async () => {
+  const { context, page } = await open();
+  await shoot(page, "today-light");
+  await context.close();
+});
+
+test("main view, dark", async () => {
+  const { context, page } = await open({ colorScheme: "dark" });
+  await shoot(page, "today-dark");
+  await context.close();
+});
+
+test("dragging a task into the Top 3", async () => {
+  const { context, page } = await open();
+  const from = await (await taskRow(page, "Book dentist appointment")).locator(".task-text").boundingBox();
+  const target = await (await taskRow(page, "30-minute run")).boundingBox();
+  await page.mouse.move(from.x + 40, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, target.y + 4, { steps: 10 });
+  await shoot(page, "drag-to-top-3");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await context.close();
+});
+
+test("first run", async () => {
+  const { context, page } = await open({ data: null });
+  await shoot(page, "first-run");
+  await context.close();
+});
+
+test("open calendar menu", async () => {
+  const { context, page } = await open();
+  await page.getByText("Open calendar").click();
+  await page.mouse.move(0, 0);
+  // Just the lower part of the page: the calendar list, the footer and the open menu.
+  const box = await page.locator("#calendar").boundingBox();
+  const main = await page.locator("main").boundingBox();
+  await page.screenshot({
+    path: `${OUT}/calendar-menu.png`,
+    clip: { x: main.x, y: box.y - 16, width: main.width, height: main.y + main.height - box.y + 16 },
+    animations: "disabled",
+  });
+  await context.close();
+});
