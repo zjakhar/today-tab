@@ -1,5 +1,5 @@
 // Background service worker. Its only job: finish focus sessions when their alarm fires, even if
-// no Today Tab page is open. Chrome starts it for the alarm and stops it again soon after, so it
+// no Daily Safar page is open. Chrome starts it for the alarm and stops it again soon after, so it
 // keeps nothing in memory: everything it needs is in chrome.storage.local (see src/focus.js).
 
 import { ALARM, LOCAL_KEY, DONE_KEY, isValidSession, finishSession, notificationFor } from "./src/focus.js";
@@ -16,7 +16,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   chrome.notifications.create(`focus-${session.id}`, { type: "basic", iconUrl: "icons/icon128.png", title, message, priority: 2 });
 });
 
-// Clicking the notification opens a new tab, which is Today Tab.
+// Clicking the notification opens a new tab, which is Daily Safar.
 chrome.notifications.onClicked.addListener((id) => {
   if (!id.startsWith("focus-")) return;
   chrome.notifications.clear(id);

@@ -1,14 +1,16 @@
 # Chrome Web Store listing
 
-Everything the store's developer dashboard asks for, ready to paste. Upload `dist/today-tab-<version>.zip`
+Everything the store's developer dashboard asks for, ready to paste. Upload `dist/daily-safar-<version>.zip`
 (built by `npm run package`).
 
 ## Store listing tab
 
-**Name:** Today Tab
+**Name:** Daily Safar
+
+*Safar* (سفر) means "journey" in Urdu, Hindi, Arabic, Persian and Turkish.
 
 **Summary** (132 characters max):
-> Your top 3 tasks and today's calendar on every new tab, with XP, levels and an optional hero, pet or monster team.
+> Your day is a journey. Your top 3 tasks and today's calendar on every new tab, with XP, levels, bosses and companions.
 
 **Category:** Productivity (Workflow & Planning)
 
@@ -16,6 +18,8 @@ Everything the store's developer dashboard asks for, ready to paste. Upload `dis
 
 **Description:**
 
+> Safar means "journey". Daily Safar turns each day into one, three steps at a time.
+>
 > Every new tab shows what matters today: your top 3 tasks, the rest of today's list, and your calendar.
 >
 > Getting things done earns XP. Finish your Top 3 to keep your streak, level up, and turn big projects into bosses you beat one step at a time.

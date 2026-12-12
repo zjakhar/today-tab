@@ -1,12 +1,12 @@
-# Today Tab privacy policy
+# Daily Safar privacy policy
 
 _Last updated: December 12, 2026_
 
-Today Tab is a Chrome extension that replaces the new-tab page with your top tasks for the day,
+Daily Safar is a Chrome extension that replaces the new-tab page with your top tasks for the day,
 your calendar and a small game built around getting things done. This policy explains what data it
 handles, where that data goes, and what it never does.
 
-**The short version:** Today Tab has no server. It doesn't collect, sell or share your data, and
+**The short version:** Daily Safar has no server. It doesn't collect, sell or share your data, and
 it contains no analytics or tracking. Your data stays in your browser, in your Google account's
 Chrome sync, and with the services you choose to connect.
 
@@ -26,17 +26,17 @@ Chrome sync data in your Google account.
 ## Services you can connect
 
 Each one is optional and off until you turn it on. Requests go straight from your browser to the
-service; they never pass through any server run by Today Tab.
+service; they never pass through any server run by Daily Safar.
 
 - **Google Calendar.** Read-only access (`calendar.events.readonly`) to today's events on your
   primary calendar, to show them on the new tab. Sign-in uses Chrome's own Google sign-in
   (`chrome.identity`).
 - **Outlook calendar (Microsoft).** Read-only access (`Calendars.Read`, plus `offline_access` so
   you stay connected) to today's events, through Microsoft Graph.
-- **Todoist.** With the API token you paste in Settings: Today Tab reads your tasks due today or
+- **Todoist.** With the API token you paste in Settings: Daily Safar reads your tasks due today or
   overdue and your projects, and marks tasks complete or not complete when you check them off.
 
-Today Tab's use of information received from Google APIs adheres to the
+Daily Safar's use of information received from Google APIs adheres to the
 [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
 including the Limited Use requirements. Calendar data is used only to show your events on your new
 tab. It isn't transferred to anyone, used for advertising, or read by humans.
@@ -48,7 +48,7 @@ tab. It isn't transferred to anyone, used for advertising, or read by humans.
 - `alarms`: to end a focus session on time, even if no tab is open.
 - `notifications`: to tell you when a focus session ends.
 
-## What Today Tab never does
+## What Daily Safar never does
 
 - No analytics, telemetry, ads or tracking.
 - No selling or sharing of your data.

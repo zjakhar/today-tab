@@ -1,4 +1,4 @@
-# Today Tab: Feature Roadmap
+# Daily Safar (formerly Today Tab): Feature Roadmap
 
 A Chrome new-tab extension (Manifest V3) that shows my top 3 tasks for the day and turns finishing them into an RPG-style game.
 

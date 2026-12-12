@@ -1,4 +1,4 @@
-// Builds the Chrome Web Store upload: dist/today-tab-<version>.zip, holding only the files the
+// Builds the Chrome Web Store upload: dist/daily-safar-<version>.zip, holding only the files the
 // extension runs (no tests, docs or node_modules). Run with `npm run package`.
 //
 // The store assigns its own extension id, so the manifest's "key" (which pins the id for local
@@ -75,7 +75,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(sep).join(
   const entries = [["manifest.json", Buffer.from(JSON.stringify(storeManifest(manifest), null, 2) + "\n")]];
   for (const path of INCLUDE.flatMap(files).filter((p) => !SKIP(p)).sort()) entries.push([path, readFileSync(join(ROOT, path))]);
   mkdirSync(join(ROOT, "dist"), { recursive: true });
-  const out = join(ROOT, "dist", `today-tab-${manifest.version}.zip`);
+  const out = join(ROOT, "dist", `daily-safar-${manifest.version}.zip`);
   writeFileSync(out, zip(entries));
   console.log(`${relative(ROOT, out)}: ${entries.length} files, ${(statSync(out).size / 1024).toFixed(0)} KB`);
 }

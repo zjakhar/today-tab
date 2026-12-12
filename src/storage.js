@@ -1,4 +1,4 @@
-// Storage for Today Tab.
+// Storage for Daily Safar.
 //
 // - Task state → chrome.storage.sync, so it follows the user to every computer signed into Chrome
 //   (without Chrome sync it simply stays on this device). Sync caps each item at 8 KB (and all
@@ -209,7 +209,7 @@ export async function flush() {
     await writeSync(state);
   } catch (err) {
     // Usually a sync quota. Keep the state and try again, unless something newer is queued.
-    console.warn("[Today Tab] Saving failed, will retry:", err);
+    console.warn("[Daily Safar] Saving failed, will retry:", err);
     if (!pending) {
       pending = state;
       timer = setTimeout(flush, RETRY_DELAY_MS);

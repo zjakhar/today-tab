@@ -179,7 +179,7 @@ function refresh(provider, { interactive = false } = {}) {
       s.state = "idle";
       await storage.saveCalendar(cache);
     } catch (err) {
-      console.warn(`[Today Tab] ${provider.name}:`, err);
+      console.warn(`[Daily Safar] ${provider.name}:`, err);
       if (err instanceof cal.AuthError) {
         if (isConnected(provider)) {
           s.state = "needs-connect"; // keep the Reconnect button up

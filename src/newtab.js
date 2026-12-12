@@ -605,7 +605,7 @@ function checkDay() {
 }
 
 /**
- * Sync holds tasks saved by a newer version of Today Tab (updated on another computer). This copy
+ * Sync holds tasks saved by a newer version of Daily Safar (updated on another computer). This copy
  * can't read them and must not overwrite them: hide the tasks, stop saving, ask for an update.
  */
 function enterReadOnly() {

@@ -1,4 +1,7 @@
-# Today Tab
+# Daily Safar
+
+*Safar* (سفر) means "journey" in Urdu, Hindi, Arabic, Persian and Turkish: every day is a short
+one, three steps at a time.
 
 A Chrome extension that replaces the new-tab page with your **top 3 tasks for today** and what's
 left on your calendar, and turns getting them done into a small game: XP and levels, streaks,
@@ -8,7 +11,7 @@ JavaScript (no build step), with unit and end-to-end tests that run in CI.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png">
-    <img src="docs/screenshots/today-light.png" alt="Today Tab: the hero badge and XP bar, Top 3 tasks, Also today, boss fights, the rest of today's calendar, and a 4-day streak" width="440">
+    <img src="docs/screenshots/today-light.png" alt="Daily Safar: the hero badge and XP bar, Top 3 tasks, Also today, boss fights, the rest of today's calendar, and a 4-day streak" width="440">
   </picture>
 </p>
 
@@ -117,7 +120,7 @@ Client IDs aren't secrets: every installed copy of an extension can read them. N
 ### Todoist setup
 
 Nothing to register. In Todoist, open **Settings → Integrations → Developer**, copy your API token,
-and paste it in Today Tab's **Settings**. The token is kept in `chrome.storage.local` on that
+and paste it in Daily Safar's **Settings**. The token is kept in `chrome.storage.local` on that
 computer only (never synced) and sent only to `api.todoist.com`. Connect each computer separately.
 
 ## Development
@@ -134,7 +137,7 @@ npm run test:all        # both
 npm run screenshots     # regenerate docs/screenshots/ for this README
 npm run store-assets    # Web Store screenshots (1280×800) and the demo video, in docs/store/
 npm run icons           # render icons/icon.svg to the PNG sizes
-npm run package         # build dist/today-tab-<version>.zip for the Web Store
+npm run package         # build dist/daily-safar-<version>.zip for the Web Store
 ```
 
 GitHub Actions runs the unit and end-to-end tests on every push to `main` and on pull requests.
@@ -182,7 +185,7 @@ JSON in `src/data/`, so it can grow without code changes.
 
 Saved data carries a `version` (now 8); `migrate()` in `src/logic.js` upgrades older data on load.
 Because data syncs between computers, an older copy of the extension that finds data from a newer
-version shows an "update Today Tab" notice and stops saving, so it can never overwrite that data.
+version shows an "update Daily Safar" notice and stops saving, so it can never overwrite that data.
 Keep every install on the same version.
 
 ## Publishing
@@ -208,4 +211,4 @@ The full policy is in [`docs/privacy.md`](docs/privacy.md). In short:
 - Calendar events are fetched straight from Google and Microsoft with read-only access and cached on
   this computer only. Outlook and Todoist tokens never leave this computer except to go to their
   own service.
-- There's no Today Tab server, and no analytics.
+- There's no Daily Safar server, and no analytics.

@@ -1,4 +1,4 @@
-// Pure state logic for Today Tab. No DOM or chrome.* APIs here, so it can be unit-tested in Node.
+// Pure state logic for Daily Safar. No DOM or chrome.* APIs here, so it can be unit-tested in Node.
 // Every function returns a new state object instead of mutating the one it was given.
 
 import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };

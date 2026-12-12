@@ -230,7 +230,7 @@ function render() {
   if (page.readOnly) return;
   const { projects, trophies } = page.state;
   const theme = themeFor(page.state);
-  document.title = `${theme.pageTitle} · Today`;
+  document.title = `${theme.pageTitle} · Daily Safar`;
   $("page-heading").textContent = theme.pageTitle;
   $("page-intro").textContent = theme.intro;
   $("add-project").textContent = theme.addButton;
