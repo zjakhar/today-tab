@@ -3,6 +3,8 @@
 //
 // The store assigns its own extension id, so the manifest's "key" (which pins the id for local
 // development) is left out of the zip; the store rejects uploads that have one.
+// A Google OAuth client of type "Chrome extension" works for one extension id only, so the store
+// build uses its own client: store.json → googleClientId (a client id is not a secret).
 // No zip library: a zip with deflate is small to write by hand (zlib does the compression).
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -65,14 +67,25 @@ export function zip(entries) {
   return Buffer.concat([...locals, ...centrals, end]);
 }
 
-export function storeManifest(manifest) {
+export function storeManifest(manifest, store = {}) {
   const { key, ...rest } = manifest;
+  if (store.googleClientId) rest.oauth2 = { ...rest.oauth2, client_id: store.googleClientId };
   return rest;
+}
+
+function readStoreConfig() {
+  try {
+    return JSON.parse(readFileSync(join(ROOT, "store.json"), "utf8"));
+  } catch {
+    return {};
+  }
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(sep).join("/").split("/").pop())) {
   const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
-  const entries = [["manifest.json", Buffer.from(JSON.stringify(storeManifest(manifest), null, 2) + "\n")]];
+  const store = readStoreConfig();
+  if (!store.googleClientId) console.warn("Warning: store.json has no googleClientId; Google Calendar sign-in will only work in the dev copy.");
+  const entries = [["manifest.json", Buffer.from(JSON.stringify(storeManifest(manifest, store), null, 2) + "\n")]];
   for (const path of INCLUDE.flatMap(files).filter((p) => !SKIP(p)).sort()) entries.push([path, readFileSync(join(ROOT, path))]);
   mkdirSync(join(ROOT, "dist"), { recursive: true });
   const out = join(ROOT, "dist", `daily-safar-${manifest.version}.zip`);
