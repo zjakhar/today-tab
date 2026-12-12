@@ -66,7 +66,7 @@ test.describe("priority and category", () => {
     await expect.poll(() => taskTexts(page)).toEqual(["Old task"]);
     await expect
       .poll(async () => (await readStorage(page, "sync")).todayTab)
-      .toMatchObject({ version: 3, day: { tasks: [{ text: "Old task", priority: 4, category: null }] } });
+      .toMatchObject({ version: 4, day: { tasks: [{ text: "Old task", priority: 4, category: null }] } });
   });
 
   test("data from a newer version is never overwritten: the page asks for an update", async ({ page }) => {

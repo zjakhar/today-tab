@@ -369,6 +369,74 @@ h1:has(+ .level:not([hidden])) { margin-bottom: 14px; }
   @keyframes xp-gain-still { 0% { opacity: 1; } 100% { opacity: 0; } }
 }
 
+/* ---- Hero badge, "Create your hero" and system messages ---- */
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 2px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 2px 10px 2px 2px;
+}
+
+.hero-badge[hidden] { display: none; }
+.hero-badge:hover { background: var(--accent-soft); }
+.hero-badge .portrait { display: block; border-radius: 50%; }
+
+.create-hero {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.create-hero[hidden] { display: none; }
+.create-hero:hover { text-decoration: underline; }
+
+.system-popups {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.system-msg {
+  padding: 8px 14px;
+  border: 1px solid #4fb3d9;
+  border-radius: 4px;
+  background: rgb(10 22 34 / 0.94);
+  color: #bfe8f7;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.9rem;
+  box-shadow: 0 0 0 1px rgb(79 179 217 / 0.25), 0 0 18px rgb(79 179 217 / 0.35);
+  animation: system-in 0.3s ease-out;
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.system-msg.system-level { color: #ffe08a; border-color: #e0b84f; box-shadow: 0 0 18px rgb(224 184 79 / 0.45); }
+.system-msg.system-title { color: #f3c4ff; border-color: #c27be0; box-shadow: 0 0 18px rgb(194 123 224 / 0.4); }
+.system-msg.leaving { opacity: 0; transform: translateX(12px); }
+
+@keyframes system-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-msg { animation: none; transition: opacity 0.4s; }
+  .system-msg.leaving { transform: none; }
+}
+
 /* ---- Priority and category ---- */
 
 :root {

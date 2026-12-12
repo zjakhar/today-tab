@@ -4,6 +4,9 @@
 import * as logic from "./logic.js";
 import * as storage from "./storage.js";
 import * as xp from "./xp.js";
+import * as hero from "./hero.js";
+import { portrait } from "./portrait.js";
+import { showSystemMessages } from "./popups.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
 
 const els = {
@@ -22,6 +25,8 @@ const els = {
   xpBar: document.getElementById("xp-bar"),
   xpText: document.getElementById("xp-text"),
   xpGain: document.getElementById("xp-gain"),
+  heroBadge: document.getElementById("hero-badge"),
+  createHero: document.getElementById("create-hero"),
 };
 
 let state;
@@ -34,7 +39,7 @@ let readOnly = false; // sync holds data from a newer version: show nothing, cha
 
 async function commit(next) {
   if (readOnly || next === state) return;
-  state = next;
+  state = logic.unlockTitles(next); // titles earned by this change (no-op without a hero)
   render();
   await storage.save(state);
 }
@@ -282,9 +287,13 @@ function taskRow(task) {
   check.checked = task.done;
   check.setAttribute("aria-label", `Mark "${task.text}" done`);
   check.addEventListener("change", () => {
-    const before = logic.totalXp(state);
-    const next = logic.toggleTask(state, task.id);
-    showXpGain(before, logic.totalXp(next), logic.todayXp(next).topThree > logic.todayXp(state).topThree);
+    const next = logic.unlockTitles(logic.toggleTask(state, task.id));
+    if (state.hero) {
+      // Hero mode: LitRPG system messages (XP, level up, stat points, titles).
+      showSystemMessages(hero.progressEvents(logic.heroProgress(state), logic.heroProgress(next)));
+    } else {
+      showXpGain(logic.totalXp(state), logic.totalXp(next), logic.todayXp(next).topThree > logic.todayXp(state).topThree);
+    }
     commit(next);
   });
 
@@ -406,6 +415,15 @@ function render() {
 function renderLevel() {
   const info = xp.levelInfo(logic.totalXp(state));
   els.level.hidden = false;
+  els.createHero.hidden = Boolean(state.hero);
+  els.heroBadge.hidden = !state.hero;
+  if (state.hero) {
+    const name = document.createElement("span");
+    name.className = "hero-name";
+    name.textContent = state.hero.name;
+    els.heroBadge.replaceChildren(portrait(state.hero, 32), name);
+    els.heroBadge.title = "Open your character sheet";
+  }
   els.levelNumber.textContent = info.level;
   els.xpBar.max = info.xpForNext;
   els.xpBar.value = info.xpIntoLevel;

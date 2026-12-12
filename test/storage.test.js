@@ -56,7 +56,7 @@ test("fromSyncItems also reads the old single-item shape", () => {
   assert.deepEqual(S.fromSyncItems({ todayTab: old }), old);
 });
 
-test("the largest possible state fits sync's per-item quota", () => {
+test("the largest possible state fits sync's per-item quota", async () => {
   let state = L.createState(DAY);
   for (let i = 0; i < L.MAX_TASKS; i++) {
     // Longest text the UI allows, plus an Outlook-length event ID.
@@ -66,7 +66,12 @@ test("the largest possible state fits sync's per-item quota", () => {
   // A game with the largest possible numbers in every category.
   const big = Number.MAX_SAFE_INTEGER;
   const byCategory = Object.fromEntries(L.CATEGORIES.map((c) => [c.id, big]));
-  state = { ...state, completedDays: days, game: { xp: big, byCategory, bankedDate: DAY } };
+  state = { ...state, completedDays: days, game: { xp: big, byCategory, tasksDone: big, bankedDate: DAY } };
+  // A hero with the longest name and every title.
+  const H = await import("../src/hero.js");
+  const look = Object.fromEntries(Object.entries(H.LOOK).map(([k, v]) => [k, v[0]]));
+  const titles = H.TITLES.map((t) => t.id);
+  state = { ...state, hero: { name: "W".repeat(H.NAME_MAX), classId: "warrior", look, titles, activeTitle: titles.at(-1) } };
   assert.equal(L.isValidState(state), true);
 
   for (const [key, value] of Object.entries(S.toSyncItems(state))) {

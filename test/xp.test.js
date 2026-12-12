@@ -18,7 +18,7 @@ test("dayXp counts only finished tasks, and totals XP per category", () => {
     dayComplete: false,
     streakDays: 0,
   });
-  assert.deepEqual(earned, { tasks: 60, topThree: 0, streak: 0, total: 60, byCategory: { fitness: 40 } });
+  assert.deepEqual(earned, { tasks: 60, topThree: 0, streak: 0, total: 60, byCategory: { fitness: 40 }, count: 3 });
 });
 
 test("finishing the Top 3 earns +25, and a streak milestone pays on the day it's reached", () => {
@@ -41,9 +41,9 @@ test("levels get steeper: 100 XP to level 2, 283 more to level 3", () => {
 });
 
 test("bankDay adds a day once, and never an earlier day", () => {
-  const earned = { total: 40, byCategory: { social: 40 } };
+  const earned = { total: 40, byCategory: { social: 40 }, count: 2 };
   const g1 = X.bankDay(X.createGame(), "2026-12-11", earned);
-  assert.deepEqual(g1, { xp: 40, byCategory: { social: 40 }, bankedDate: "2026-12-11" });
+  assert.deepEqual(g1, { xp: 40, byCategory: { social: 40 }, tasksDone: 2, bankedDate: "2026-12-11" });
   assert.equal(X.bankDay(g1, "2026-12-11", earned), g1);
   assert.equal(X.bankDay(g1, "2026-12-10", earned), g1);
   assert.equal(X.bankDay(g1, DAY, earned).xp, 80);
@@ -77,7 +77,7 @@ test("every task earns XP, but only the Top 3 earn the bonus", () => {
   const s = stateWith([
     { text: "a", done: true }, { text: "b", done: true }, { text: "c" }, { text: "d", priority: 1, done: true },
   ]);
-  assert.deepEqual(L.todayXp(s), { tasks: 40, topThree: 0, streak: 0, total: 40, byCategory: {} });
+  assert.deepEqual(L.todayXp(s), { tasks: 40, topThree: 0, streak: 0, total: 40, byCategory: {}, count: 3 });
   const all = L.toggleTask(s, "2");
   assert.equal(L.todayXp(all).topThree, 25);
   assert.equal(L.totalXp(all), 45 + 25);
@@ -94,7 +94,7 @@ test("at midnight the day's XP is banked and finished tasks are cleared", () => 
   assert.equal(before, 55);
 
   s = L.startDay(s, DAY);
-  assert.deepEqual(s.game, { xp: 55, byCategory: { learning: 25 }, bankedDate: "2026-12-11" });
+  assert.deepEqual(s.game, { xp: 55, byCategory: { learning: 25 }, tasksDone: 3, bankedDate: "2026-12-11" });
   assert.equal(L.totalXp(s), 55); // nothing lost, nothing counted twice
   assert.deepEqual(s.day.tasks.map((t) => t.text), ["d"]);
   assert.equal(L.startDay(s, DAY), s);
@@ -109,7 +109,7 @@ test("the streak bonus is paid on the day the streak reaches 3", () => {
 
 test("categoryXp adds today's XP to what's banked", () => {
   let s = stateWith([{ text: "Run", priority: 1, category: "fitness", done: true }]);
-  s = { ...s, game: { xp: 100, byCategory: { fitness: 60, social: 40 }, bankedDate: "2026-12-11" } };
+  s = { ...s, game: { xp: 100, byCategory: { fitness: 60, social: 40 }, tasksDone: 4, bankedDate: "2026-12-11" } };
   assert.deepEqual(L.categoryXp(s), { fitness: 90, social: 40 });
 });
 
@@ -129,10 +129,10 @@ test("isValidState rejects a bad game object", () => {
   assert.equal(L.isValidState(withGame({ byCategory: [] })), false);
 });
 
-test("v2 data migrates to v3 with XP at zero", () => {
+test("v2 data migrates to the current version with XP at zero", () => {
   const v2 = { version: 2, day: { date: DAY, tasks: [] }, completedDays: ["2026-12-11"] };
   const v3 = L.migrate(v2, DAY);
-  assert.equal(v3.version, 3);
-  assert.deepEqual(v3.game, { xp: 0, byCategory: {}, bankedDate: null });
+  assert.equal(v3.version, L.STATE_VERSION);
+  assert.deepEqual(v3.game, { xp: 0, byCategory: {}, tasksDone: 0, bankedDate: null });
   assert.deepEqual(v3.completedDays, ["2026-12-11"]);
 });

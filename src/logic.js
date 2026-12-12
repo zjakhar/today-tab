@@ -3,10 +3,12 @@
 
 import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };
 import * as xp from "./xp.js";
+import * as hero from "./hero.js";
 
 // v2: every task has a priority (1–4, 4 = none) and a category (an id from task-options.json, or null).
 // v3: a "game" object holds banked XP (see xp.js). Today's XP isn't stored; it comes from today's tasks.
-export const STATE_VERSION = 3;
+// v4: game.tasksDone counts finished tasks; "hero" is null until a hero is created (Hero mode).
+export const STATE_VERSION = 4;
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
 const MAX_HISTORY_DAYS = 400;
@@ -69,6 +71,7 @@ export function createState(today = dateKey()) {
     day: { date: today, tasks: [] },
     completedDays: [],
     game: xp.createGame(),
+    hero: null,
   };
 }
 
@@ -84,7 +87,9 @@ const MIGRATIONS = {
     },
   }),
   // v2 → v3: XP starts at zero. Past days aren't credited: their tasks weren't kept.
-  2: (state) => ({ ...state, version: 3, game: xp.createGame() }),
+  2: (state) => ({ ...state, version: 3, game: { xp: 0, byCategory: {}, bankedDate: null } }),
+  // v3 → v4: count finished tasks from here on, and no hero yet.
+  3: (state) => ({ ...state, version: 4, game: { ...state.game, tasksDone: 0 }, hero: null }),
 };
 
 /**
@@ -141,7 +146,8 @@ export function isValidState(state) {
   return (
     Array.isArray(completedDays) &&
     completedDays.every((d) => typeof d === "string" && DATE_KEY.test(d)) &&
-    isValidGame(state.game)
+    isValidGame(state.game) &&
+    (state.hero === null || hero.isValidHero(state.hero))
   );
 }
 
@@ -149,7 +155,7 @@ const isXpAmount = (n) => Number.isSafeInteger(n) && n >= 0;
 
 function isValidGame(game) {
   if (game === null || typeof game !== "object") return false;
-  if (!isXpAmount(game.xp)) return false;
+  if (!isXpAmount(game.xp) || !isXpAmount(game.tasksDone)) return false;
   if (game.bankedDate !== null && !(typeof game.bankedDate === "string" && DATE_KEY.test(game.bankedDate))) return false;
   const { byCategory } = game;
   if (byCategory === null || typeof byCategory !== "object" || Array.isArray(byCategory)) return false;
@@ -328,4 +334,48 @@ export function streak(state, today = dateKey()) {
     cursor = addDays(cursor, -1);
   }
   return count;
+}
+
+// ---- Hero mode (the rules are in hero.js) ----
+
+/** Tasks finished ever: banked plus today's. */
+export function tasksDone(state) {
+  return state.game.tasksDone + todayXp(state).count;
+}
+
+/** Everything Hero mode shows, worked out from the state. */
+export function heroProgress(state, today = state.day.date) {
+  const total = totalXp(state);
+  return {
+    xp: total,
+    level: xp.levelInfo(total).level,
+    streak: streak(state, today),
+    tasksDone: tasksDone(state),
+    stats: hero.statsFor(categoryXp(state), state.hero?.classId),
+    titles: state.hero?.titles ?? [],
+  };
+}
+
+/** Add any titles the hero has just earned. Titles are never taken away. */
+export function unlockTitles(state) {
+  if (!state.hero) return state;
+  const earned = hero.newTitles(state.hero, heroProgress(state));
+  if (!earned.length) return state;
+  return { ...state, hero: { ...state.hero, titles: [...state.hero.titles, ...earned] } };
+}
+
+/** Create or edit the hero (name, class, look). Earned titles are kept. Invalid input: unchanged. */
+export function saveHero(state, fields) {
+  const made = hero.createHero(fields);
+  if (!made) return state;
+  const titles = state.hero?.titles ?? [];
+  const activeTitle = state.hero?.activeTitle ?? null;
+  return unlockTitles({ ...state, hero: { ...made, titles, activeTitle } });
+}
+
+/** Show a title under the hero's name (null for none). Only earned titles can be shown. */
+export function setActiveTitle(state, id) {
+  if (!state.hero || (id !== null && !state.hero.titles.includes(id))) return state;
+  if (state.hero.activeTitle === id) return state;
+  return { ...state, hero: { ...state.hero, activeTitle: id } };
 }

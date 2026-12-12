@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your hero · Today</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="hero.css">
+  <script type="module" src="src/hero-page.js"></script>
+</head>
+<body>
+  <main class="hero-page">
+    <a class="back-link" href="newtab.html">← Back to today</a>
+
+    <p id="update-notice" class="update-notice" role="alert" hidden>
+      Your data was saved by a newer version of Today Tab on another computer. Update or reload this
+      extension at <code>chrome://extensions</code> to see it. Nothing will be changed until then.
+    </p>
+
+    <!-- Create or edit -->
+    <form id="hero-form" class="hero-form" hidden novalidate>
+      <h1 id="form-heading">Create your hero</h1>
+      <p class="form-intro">Your hero grows as you finish tasks. Each task's category raises one stat.</p>
+
+      <div class="form-layout">
+        <div class="form-fields">
+          <label class="field">
+            <span class="field-label">Name</span>
+            <input id="hero-name" name="name" type="text" maxlength="24" autocomplete="off" required>
+            <span id="name-error" class="field-error" hidden>Give your hero a name.</span>
+          </label>
+
+          <fieldset class="field">
+            <legend class="field-label">Class</legend>
+            <div id="class-options" class="class-options"></div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field-label">Skin tone</legend>
+            <div id="skin-options" class="swatches"></div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field-label">Hair</legend>
+            <div id="hair-options" class="chips"></div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field-label">Hair color</legend>
+            <div id="hair-color-options" class="swatches"></div>
+          </fieldset>
+        </div>
+
+        <div class="form-preview">
+          <div id="preview"></div>
+          <p id="preview-class" class="preview-class"></p>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="save-hero" class="primary" type="submit">Create hero</button>
+        <button id="cancel-edit" type="button" hidden>Cancel</button>
+      </div>
+    </form>
+
+    <!-- Character sheet -->
+    <section id="sheet" class="sheet" hidden aria-labelledby="hero-heading">
+      <div class="sheet-top">
+        <div id="sheet-portrait"></div>
+        <div class="sheet-id">
+          <h1 id="hero-heading"></h1>
+          <p id="hero-subtitle" class="hero-subtitle"></p>
+          <label class="title-pick">
+            <span>Title shown</span>
+            <select id="active-title"></select>
+          </label>
+        </div>
+        <button id="edit-hero" class="edit-hero" type="button">Edit hero</button>
+      </div>
+
+      <div class="sheet-level">
+        <span id="sheet-level" class="level-name"></span>
+        <progress id="sheet-xp-bar" class="xp-bar"></progress>
+        <span id="sheet-xp" class="xp-text"></span>
+      </div>
+
+      <div class="sheet-grid">
+        <section aria-labelledby="stats-heading">
+          <h2 id="stats-heading">Stats</h2>
+          <ul id="stats" class="stats"></ul>
+          <p class="sheet-note">Finish tasks in a category to raise its stat.</p>
+        </section>
+
+        <section aria-labelledby="record-heading">
+          <h2 id="record-heading">Record</h2>
+          <dl id="record" class="record"></dl>
+        </section>
+      </div>
+
+      <section aria-labelledby="titles-heading">
+        <h2 id="titles-heading">Titles <span id="titles-count" class="titles-count"></span></h2>
+        <ul id="titles" class="titles"></ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

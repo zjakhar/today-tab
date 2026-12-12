@@ -1,0 +1,39 @@
+{
+  "classStatBonus": 2,
+  "statCurve": { "divisor": 10 },
+  "stats": [
+    { "id": "STR", "name": "Strength", "category": "fitness" },
+    { "id": "INT", "name": "Intelligence", "category": "learning" },
+    { "id": "CHA", "name": "Charisma", "category": "social" },
+    { "id": "WIS", "name": "Wisdom", "category": "planning" },
+    { "id": "VIT", "name": "Vitality", "category": "health" }
+  ],
+  "classes": [
+    { "id": "warrior", "name": "Warrior", "stat": "STR", "color": "#b5472f", "blurb": "Wins the day through sheer effort." },
+    { "id": "scholar", "name": "Scholar", "stat": "INT", "color": "#3d63b8", "blurb": "Every task is a chance to learn." },
+    { "id": "bard", "name": "Bard", "stat": "CHA", "color": "#a3418f", "blurb": "Gets things done through people." },
+    { "id": "sage", "name": "Sage", "stat": "WIS", "color": "#6b5bb5", "blurb": "Plans three moves ahead." },
+    { "id": "guardian", "name": "Guardian", "stat": "VIT", "color": "#2f7d55", "blurb": "Keeps body and home in good shape." }
+  ],
+  "look": {
+    "skin": ["#f6d7c3", "#eac0a0", "#d19f7a", "#a8744f", "#7d5236", "#4f3424"],
+    "hair": ["short", "long", "curly", "bun", "buzz", "none"],
+    "hairColor": ["#2b2220", "#5a3825", "#a0642f", "#d8b26a", "#b8b4ac", "#9c3d2e"]
+  },
+  "titles": [
+    { "id": "first-step", "name": "First Step", "description": "Finish your first task.", "when": { "tasks": 1 } },
+    { "id": "centurion", "name": "Centurion", "description": "Finish 100 tasks.", "when": { "tasks": 100 } },
+    { "id": "taskmaster", "name": "Taskmaster", "description": "Finish 500 tasks.", "when": { "tasks": 500 } },
+    { "id": "adventurer", "name": "Adventurer", "description": "Reach level 5.", "when": { "level": 5 } },
+    { "id": "veteran", "name": "Veteran", "description": "Reach level 10.", "when": { "level": 10 } },
+    { "id": "champion", "name": "Champion", "description": "Reach level 20.", "when": { "level": 20 } },
+    { "id": "steady-hand", "name": "Steady Hand", "description": "Reach a 3-day streak.", "when": { "streak": 3 } },
+    { "id": "unbroken", "name": "Unbroken", "description": "Reach a 7-day streak.", "when": { "streak": 7 } },
+    { "id": "relentless", "name": "Relentless", "description": "Reach a 30-day streak.", "when": { "streak": 30 } },
+    { "id": "ironclad", "name": "Ironclad", "description": "Reach STR 10.", "when": { "stat": "STR", "min": 10 } },
+    { "id": "bookworm", "name": "Bookworm", "description": "Reach INT 10.", "when": { "stat": "INT", "min": 10 } },
+    { "id": "silver-tongue", "name": "Silver Tongue", "description": "Reach CHA 10.", "when": { "stat": "CHA", "min": 10 } },
+    { "id": "strategist", "name": "Strategist", "description": "Reach WIS 10.", "when": { "stat": "WIS", "min": 10 } },
+    { "id": "evergreen", "name": "Evergreen", "description": "Reach VIT 10.", "when": { "stat": "VIT", "min": 10 } }
+  ]
+}

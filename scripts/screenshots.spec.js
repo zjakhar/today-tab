@@ -3,7 +3,7 @@
 // sample data, at a fixed date and time, so the images can be regenerated whenever the UI changes.
 
 import { test } from "@playwright/test";
-import { launchWithExtension, openNewTab, savedState, taskRow, at, NOW, TODAY } from "../e2e/fixtures.js";
+import { launchWithExtension, openNewTab, savedState, taskRow, at, NOW, TODAY, HERO_URL } from "../e2e/fixtures.js";
 
 const OUT = "docs/screenshots";
 
@@ -26,7 +26,14 @@ const SAMPLE = {
       { text: "Reply to landlord", category: "social" },
     ],
     completedDays: ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
-    game: { xp: 520, byCategory: { fitness: 180, learning: 140, planning: 90, social: 60, health: 50 }, bankedDate: "2026-12-11" },
+    game: { xp: 520, byCategory: { fitness: 180, learning: 140, planning: 90, social: 60, health: 50 }, tasksDone: 34, bankedDate: "2026-12-11" },
+    hero: {
+      name: "Rowan",
+      classId: "scholar",
+      look: { skin: "#d19f7a", hair: "curly", hairColor: "#2b2220" },
+      titles: ["first-step", "steady-hand"],
+      activeTitle: "steady-hand",
+    },
   }),
   todayTabCalendar: {
     outlook: {
@@ -119,5 +126,43 @@ test("priority and category menu", async () => {
     clip: { x: main.x, y: list.y - 16, width: main.width, height: menu.y + menu.height - list.y + 32 },
     animations: "disabled",
   });
+  await context.close();
+});
+
+test("character sheet", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const { context, page } = await open({ colorScheme });
+    await page.goto(HERO_URL);
+    await page.locator("#sheet").waitFor();
+    await page.screenshot({ path: `${OUT}/hero-sheet${colorScheme === "dark" ? "-dark" : ""}.png`, fullPage: true, animations: "disabled" });
+    await context.close();
+  }
+});
+
+test("create a hero", async () => {
+  const { context, page } = await open({ data: savedState() });
+  await page.goto(HERO_URL);
+  await page.getByLabel("Name").fill("Rowan");
+  await page.getByRole("radio", { name: /^Guardian/ }).check();
+  await page.getByRole("radio", { name: "Long" }).check();
+  await page.getByRole("radio", { name: "Copper" }).check();
+  await page.getByLabel("Name").blur();
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: `${OUT}/hero-create.png`, fullPage: true, animations: "disabled" });
+  await context.close();
+});
+
+test("system messages", async () => {
+  const data = savedState({
+    tasks: [{ text: "Read two chapters", priority: 1, category: "learning" }, "Stretch"],
+    game: { xp: 370, byCategory: { learning: 350 }, tasksDone: 99 },
+    hero: { name: "Rowan", classId: "scholar", look: { skin: "#d19f7a", hair: "curly", hairColor: "#2b2220" }, titles: ["first-step"], activeTitle: null },
+  });
+  const { context, page } = await open({ colorScheme: "dark", data });
+  await (await taskRow(page, "Read two chapters")).getByRole("checkbox").check();
+  await page.locator(".system-msg").nth(3).waitFor();
+  await page.waitForTimeout(500); // let the slide-in finish
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: `${OUT}/system-messages.png`, clip: { x: 300, y: 0, width: 600, height: 300 } });
   await context.close();
 });

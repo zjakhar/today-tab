@@ -14,7 +14,7 @@ export const TOP_THREE_BONUS = RULES.topThreeBonus;
 export const STREAK_MILESTONES = RULES.streakMilestones;
 
 export function createGame() {
-  return { xp: 0, byCategory: {}, bankedDate: null };
+  return { xp: 0, byCategory: {}, tasksDone: 0, bankedDate: null };
 }
 
 /** XP for finishing one task, from its priority. */
@@ -31,16 +31,18 @@ export function taskXp(task) {
  */
 export function dayXp({ tasks, dayComplete, streakDays }) {
   let fromTasks = 0;
+  let count = 0;
   const byCategory = {};
   for (const task of tasks) {
     if (!task.done) continue;
+    count++;
     const xp = taskXp(task);
     fromTasks += xp;
     if (task.category) byCategory[task.category] = (byCategory[task.category] ?? 0) + xp;
   }
   const topThree = dayComplete ? TOP_THREE_BONUS : 0;
   const streak = dayComplete ? (STREAK_MILESTONES.find((m) => m.days === streakDays)?.xp ?? 0) : 0;
-  return { tasks: fromTasks, topThree, streak, total: fromTasks + topThree + streak, byCategory };
+  return { tasks: fromTasks, topThree, streak, total: fromTasks + topThree + streak, byCategory, count };
 }
 
 /** Add a finished day's XP to the game. Each date is banked at most once. */
@@ -50,7 +52,7 @@ export function bankDay(game, date, earned) {
   for (const [category, xp] of Object.entries(earned.byCategory)) {
     byCategory[category] = (byCategory[category] ?? 0) + xp;
   }
-  return { xp: game.xp + earned.total, byCategory, bankedDate: date };
+  return { xp: game.xp + earned.total, byCategory, tasksDone: game.tasksDone + earned.count, bankedDate: date };
 }
 
 /** XP needed to go from `level` to the next one: 100, 283, 520, 800, … (steeper each level). */

@@ -66,16 +66,18 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ### Hero mode
 
-- I create a character: name, class and appearance. No separate versions for men and women; every user picks their own look.
-- **Stats:** each task has a category that raises one stat
+- [x] I create a character: name, class and appearance. No separate versions for men and women; every user picks their own look. Optional: without a hero the page stays plain
+- [x] Five original classes (Warrior, Scholar, Bard, Sage, Guardian), each starting its stat +2. Classes don't change XP, so progress carries across skins
+- [x] **Stats:** each task has a category that raises one stat: 1 + √(category XP ÷ 10)
   - STR: fitness, workouts
   - INT: learning, coding
   - CHA: social, calls, email
   - WIS: money, planning, reviews
   - VIT: health, sleep, chores
-- LitRPG-style system pop-ups, e.g. `[Level Up! You are now Level 5]`, `[INT +2]`, `[Title unlocked: Early Riser]`
-- A character sheet page with level, XP bar, stats and titles
-- Titles and achievements for milestones
+- [x] LitRPG-style system pop-ups: `[+30 XP]`, `[Level Up! You are now Level 5]`, `[INT +1]`, `[Title unlocked: …]`
+- [x] A character sheet page (`hero.html`) with portrait, level, XP bar, stats, record and titles
+- [x] 14 titles for task, level, streak and stat milestones, in `src/data/hero.json`. Saved state is version 4
+- [ ] Later: time-based titles such as "Early Riser" (needs each task's completion time)
 
 ---
 

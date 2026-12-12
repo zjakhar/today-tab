@@ -24,6 +24,12 @@ The long-term plan, turning finished tasks into an RPG-style game, is in [ROADMA
   +25 for finishing the Top 3 and +50 / +100 / +300 on reaching a 3-, 7- or 30-day streak. Your
   level and XP bar sit under the date. Unchecking a task takes its XP back, and each night the
   day's XP is banked. XP per category is kept too, for Hero mode's stats.
+- **Hero mode (optional).** *Create your hero* next to the XP bar: pick a name, one of five
+  classes (Warrior, Scholar, Bard, Sage, Guardian) and a look. Each category raises a stat (Fitness
+  → STR, Learning → INT, Social → CHA, Money & planning → WIS, Health & home → VIT), and your class
+  starts its stat 2 higher. Checking tasks off shows LitRPG system messages like
+  `[Level Up! You are now Level 5]` and `[INT +1]`. The character sheet shows stats, your record
+  and 14 titles to unlock; once earned, a title is never taken away.
 - **Streak.** Consecutive days with the Top 3 done. Today doesn't break it until the day is over;
   with no streak, the footer reads *Start a streak today*.
 - **Drag to reorder.** Grab a task anywhere on its card, or press **Alt+↑ / Alt+↓** while editing.
@@ -39,6 +45,15 @@ The long-term plan, turning finished tasks into an RPG-style game, is in [ROADMA
   <img src="docs/screenshots/drag-to-top-3.png" alt="Dragging 'Book dentist appointment' into the Top 3; a green line marks where it will land" width="360">
   &nbsp;
   <img src="docs/screenshots/first-run.png" alt="First run: an empty Top 3, buttons to connect Outlook and Google Calendar, and 'Start a streak today'" width="360">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/hero-sheet.png" alt="The character sheet: portrait, Level 3 Scholar, five stats with progress bars, record, and titles with two unlocked" width="600">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/system-messages.png" alt="Four system messages in the corner: +30 XP, Level Up, INT +1, Title unlocked: Centurion" width="440">
+  <img src="docs/screenshots/hero-create.png" alt="Create your hero: name, class cards, skin tone, hair and hair color, with a live portrait preview" width="300">
 </p>
 
 <p align="center">
@@ -103,6 +118,11 @@ A failed run uploads the Playwright report and traces (`npx playwright show-trac
 | `manifest.json` | Manifest V3: new-tab override, `storage` and `identity` permissions, Google OAuth client, fixed `key` |
 | `newtab.html`, `newtab.css` | The page |
 | `src/logic.js` | Pure task logic: Top 3, streak, carry-over, priority/category shortcuts, validation, migrations. No DOM, no `chrome.*` |
+| `src/hero.js` | Hero mode rules: classes, stats from category XP, titles, system messages. Pure |
+| `src/data/hero.json` | Classes, stats, looks and titles. Data, not code |
+| `hero.html`, `hero.css`, `src/hero-page.js` | The character sheet and the create/edit form |
+| `src/portrait.js` | Draws the hero's portrait as layered SVG |
+| `src/popups.js` | LitRPG system messages |
 | `src/xp.js` | The XP engine: task and day XP, bonuses, banking, the level curve. Pure, shared by every future skin |
 | `src/data/xp-rules.json` | Bonus sizes and the level curve, so they can be tuned without code changes |
 | `src/data/task-options.json` | Priorities (with their XP) and categories (with the stat each raises, and aliases). Data, not code |
