@@ -17,22 +17,56 @@ test("dateKey and addDays handle month and year edges", () => {
   assert.equal(L.addDays("2026-03-01", -1), "2026-02-28");
 });
 
-test("addTask trims, ignores blanks, and caps at 3", () => {
+test("addTask trims, ignores blanks, and caps at MAX_TASKS", () => {
   let s = L.createState(DAY);
   s = L.addTask(s, "   ");
   assert.equal(s.day.tasks.length, 0);
   s = L.addTask(s, "  one  ", "1");
   assert.equal(s.day.tasks[0].text, "one");
-  s = L.addTask(L.addTask(L.addTask(s, "two"), "three"), "four");
-  assert.equal(s.day.tasks.length, 3);
+  for (let i = 0; i < L.MAX_TASKS + 2; i++) s = L.addTask(s, `task ${i}`);
+  assert.equal(s.day.tasks.length, L.MAX_TASKS);
+});
+
+test("an event can be added as a task only once", () => {
+  let s = L.addTask(L.createState(DAY), "Standup", "1", { eventId: "outlook:abc" });
+  assert.equal(s.day.tasks[0].eventId, "outlook:abc");
+  assert.equal(L.hasEventTask(s, "outlook:abc"), true);
+  assert.equal(L.addTask(s, "Standup again", "2", { eventId: "outlook:abc" }), s);
+  s = L.removeTask(s, "1");
+  assert.equal(L.hasEventTask(s, "outlook:abc"), false); // removed: can be added again
+});
+
+test("moveTask swaps neighbours and ignores moves off either end", () => {
+  let s = fullDay(DAY, 0);
+  s = L.addTask(s, "later", "d");
+  s = L.moveTask(s, "d", -1); // promote into the Top 3
+  assert.deepEqual(s.day.tasks.map((t) => t.id), ["a", "b", "d", "c"]);
+  assert.deepEqual(L.focusTasks(s.day).map((t) => t.id), ["a", "b", "d"]);
+  assert.equal(L.moveTask(s, "a", -1), s);
+  assert.equal(L.moveTask(s, "c", 1), s);
+  assert.equal(L.moveTask(s, "missing", 1), s);
 });
 
 test("editTask with empty text removes the task", () => {
   let s = L.addTask(L.createState(DAY), "one", "1");
   s = L.editTask(s, "1", "renamed");
   assert.equal(s.day.tasks[0].text, "renamed");
+  assert.equal(L.editTask(s, "1", " renamed "), s); // unchanged text: same state object
   s = L.editTask(s, "1", "  ");
   assert.equal(s.day.tasks.length, 0);
+});
+
+test("moveTaskTo puts the task at the drop position and clamps to the list", () => {
+  let s = fullDay(DAY, 0);
+  s = L.addTask(L.addTask(s, "d", "d"), "e", "e"); // a b c | d e
+  const ids = (st) => st.day.tasks.map((t) => t.id);
+  assert.deepEqual(ids(L.moveTaskTo(s, "e", 0)), ["e", "a", "b", "c", "d"]); // dragged to the top
+  assert.deepEqual(ids(L.moveTaskTo(s, "e", 2)), ["a", "b", "e", "c", "d"]); // into the Top 3
+  assert.deepEqual(ids(L.moveTaskTo(s, "a", 3)), ["b", "c", "d", "a", "e"]); // out of the Top 3
+  assert.deepEqual(ids(L.moveTaskTo(s, "a", 99)), ["b", "c", "d", "e", "a"]);
+  assert.deepEqual(ids(L.moveTaskTo(s, "c", -5)), ["c", "a", "b", "d", "e"]);
+  assert.equal(L.moveTaskTo(s, "c", 2), s); // dropped where it already was
+  assert.equal(L.moveTaskTo(s, "missing", 0), s);
 });
 
 test("day is complete only with 3 tasks all done, and unchecking undoes it", () => {
@@ -40,6 +74,15 @@ test("day is complete only with 3 tasks all done, and unchecking undoes it", () 
   let s = fullDay(DAY);
   assert.deepEqual(s.completedDays, [DAY]);
   s = L.toggleTask(s, "a");
+  assert.deepEqual(s.completedDays, []);
+});
+
+test("only the Top 3 count: extra tasks don't block or earn the day", () => {
+  let s = L.addTask(fullDay(DAY), "extra", "d"); // Top 3 done, extra not done
+  assert.equal(L.isDayComplete(s.day), true);
+  assert.deepEqual(s.completedDays, [DAY]);
+  s = L.moveTask(s, "d", -1); // an undone task moved into the Top 3
+  assert.equal(L.isDayComplete(s.day), false);
   assert.deepEqual(s.completedDays, []);
 });
 
@@ -62,9 +105,11 @@ test("isValidState accepts real states and rejects corrupt ones", () => {
   const good = fullDay(DAY);
   assert.equal(L.isValidState(good), true);
   assert.equal(L.isValidState(L.createState(DAY)), true);
+  assert.equal(L.isValidState(L.addTask(good, "from calendar", "e", { eventId: "google:1" })), true);
 
   const withDay = (day) => ({ ...good, day: { ...good.day, ...day } });
   const task = good.day.tasks[0];
+  const tooMany = Array.from({ length: L.MAX_TASKS + 1 }, (_, i) => ({ ...task, id: `t${i}` }));
   const corrupt = {
     "null": null,
     "array": [],
@@ -72,7 +117,8 @@ test("isValidState accepts real states and rejects corrupt ones", () => {
     "missing day": { ...good, day: undefined },
     "bad date": withDay({ date: "12/12/2026" }),
     "tasks not an array": withDay({ tasks: {} }),
-    "too many tasks": withDay({ tasks: [...good.day.tasks, { ...task, id: "d" }] }),
+    "too many tasks": withDay({ tasks: tooMany }),
+    "eventId not a string": withDay({ tasks: [{ ...task, eventId: 42 }] }),
     "null task": withDay({ tasks: [null] }),
     "blank text": withDay({ tasks: [{ ...task, text: "  " }] }),
     "done as string": withDay({ tasks: [{ ...task, done: "true" }] }),

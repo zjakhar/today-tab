@@ -1,15 +1,8 @@
 // The only file that talks to Google: gets an OAuth token from Chrome and fetches today's events.
 
-import { dayRange } from "./calendar.js";
+import { AuthError, dayRange } from "./calendar.js";
 
 const EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
-
-/** Thrown when we have no usable token: the user needs to (re)connect. */
-export class AuthError extends Error {}
-
-export function isAvailable() {
-  return typeof chrome !== "undefined" && Boolean(chrome.identity?.getAuthToken);
-}
 
 /** False until a real OAuth client ID replaces the placeholder in manifest.json. */
 export function isConfigured() {

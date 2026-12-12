@@ -98,7 +98,49 @@ h2 {
   cursor: pointer;
 }
 
-.task.add { padding-left: 48px; }
+.task[data-id] {
+  padding-left: 6px;
+  cursor: grab; /* the whole card drags */
+}
+
+/* Text shows the grab cursor too until you click in to edit it. */
+.task[data-id] .task-text:not(:focus) { cursor: grab; }
+
+.task[data-id]:hover { background: var(--accent-soft); }
+.tasks > .task:first-child { border-radius: 11px 11px 0 0; }
+.tasks > .task:last-child { border-radius: 0 0 11px 11px; }
+.tasks > .task:only-child { border-radius: 11px; }
+
+/* Add row text lines up with task text: 6 + 14 handle + 8 + 20 checkbox + 12 gap. */
+.task.add { padding-left: 60px; }
+
+.drag-handle {
+  flex: 0 0 14px;
+  margin-right: -4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  letter-spacing: -3px;
+  line-height: 1;
+  text-align: center;
+  cursor: grab;
+  touch-action: none; /* let pointer events drive the drag on touch screens */
+  user-select: none;
+  opacity: 0.35;
+}
+
+.task:hover .drag-handle { opacity: 1; }
+
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.task.dragging { opacity: 0.4; }
+
+/* Where the dragged task will land. */
+.task.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.task.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 
 .task-text {
   flex: 1;
@@ -118,6 +160,7 @@ h2 {
   text-decoration: line-through;
 }
 
+/* Remove button: hidden until the row is hovered or the button has keyboard focus. */
 .remove {
   border: 0;
   background: none;
@@ -141,14 +184,56 @@ h2 {
   font-weight: 500;
 }
 
+.extra { margin-top: 20px; }
+
+.sub-head {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* "Also today" is secondary: lighter frame, slightly smaller text. */
+.extra .tasks {
+  background: transparent;
+  font-size: 0.95rem;
+}
+
 .calendar { margin-top: 36px; }
+
+.calendar-refresh {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.calendar-refresh:hover:not(:disabled) { color: var(--text); background: var(--accent-soft); }
+.calendar-refresh:disabled { cursor: default; }
+.calendar-refresh.spinning { animation: spin 0.8s linear infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-refresh.spinning { animation: none; opacity: 0.5; }
+}
 
 .muted {
   margin: 0;
   color: var(--muted);
 }
 
-.muted + .connect { margin-top: 12px; }
+.calendar-body > * + * { margin-top: 12px; }
+
+.connects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 .connect {
   padding: 8px 14px;
@@ -195,6 +280,27 @@ h2 {
 }
 
 a.event-title:hover { text-decoration: underline; }
+
+.event { align-items: center; }
+
+.event-add {
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.event-add:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.event-add:disabled { cursor: default; }
+.event-add.added { color: var(--accent); border-color: transparent; background: none; }
+.event-add:disabled:not(.added) { opacity: 0.4; }
 
 .more {
   display: inline-block;

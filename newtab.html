@@ -19,12 +19,18 @@
         <span id="progress" class="progress"></span>
       </div>
       <ul id="tasks" class="tasks"></ul>
-      <p id="done-message" class="done-message" hidden>All three done. Nice work.</p>
+      <p id="done-message" class="done-message" hidden>Top 3 done. Nice work.</p>
+
+      <div id="extra" class="extra" hidden>
+        <h3 class="sub-head">Also today</h3>
+        <ul id="extra-tasks" class="tasks"></ul>
+      </div>
     </section>
 
     <section id="calendar" class="calendar" aria-labelledby="calendar-heading" hidden>
       <div class="section-head">
         <h2 id="calendar-heading">Rest of today</h2>
+        <button type="button" class="calendar-refresh" aria-label="Refresh calendar" title="Refresh calendar" hidden>↻</button>
       </div>
       <div class="calendar-body"></div>
     </section>

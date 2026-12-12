@@ -16,7 +16,7 @@ A Chrome new-tab extension (Manifest V3) that shows my top 3 tasks for the day a
 - Link to Google Calendar
 - Data saved in `chrome.storage.local`
 
-**Done when:** I use it as my new tab every day for a week.
+**Done when:** it works as my new tab. (Originally "a week of daily use"; skipped on 2026-12-12, since the first days of use already drove the v1.1 changes.)
 
 ---
 
@@ -27,9 +27,12 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 - Show the rest of today's events (all-day first, then timed events that haven't ended)
 - Sign in with `chrome.identity.getAuthToken`, read-only scope (`calendar.events.readonly`)
 - A "Connect Google Calendar" button, so the consent prompt only ever appears when I click it
-- Cache events in `chrome.storage.local` for 10 minutes so new tabs never wait on the network
+- Cache events in `chrome.storage.local`; each new tab shows the cache instantly and refetches in the background if it is over 1 minute old. A ↻ button refetches on demand
 - Fixed extension ID via `key` in the manifest, so the OAuth client keeps working
 - Event filtering and sorting as pure, unit-tested functions; the API call stays in a thin layer that tests can replace
+- **More than 3 tasks (added after first use).** Up to 10 tasks a day: the first 3 are the Top 3, the rest show under "Also today". Drag a task by its ⋮⋮ handle to reorder (Alt+↑ / Alt+↓ from the keyboard); dropping into the first 3 positions is how a task joins the Top 3. The streak still counts only the Top 3.
+- **Event → task.** A "+" on each calendar event adds its title to today's list (✓ once added; can't be added twice). The task stores the event's `provider:id` as `eventId`.
+- **Outlook (added after first use: my real events are in Outlook.com).** Microsoft Graph `calendarView`, signed in with `chrome.identity.launchWebAuthFlow` and OAuth 2.0 + PKCE against an Entra app registration (SPA platform, personal accounts only, `Calendars.Read` + `offline_access`). Outlook and Google events merge into one list.
 
 ---
 
@@ -114,7 +117,7 @@ The user picks a skin in settings and can switch at any time without losing prog
 
 ## Notes for Claude Code
 
-- Build one version at a time. Don't start v2 until v1 has been in daily use
+- Build one version at a time. Finish and commit each version before starting the next
 - Keep game logic (XP, levels, stats, boss HP) separate from the UI and covered by unit tests
 - Store all game state in one versioned object in `chrome.storage`, with a migration function for when the shape changes
 - Keep the design data-driven: classes, stats, titles, creatures and bosses defined in JSON or config, not hard-coded

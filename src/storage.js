@@ -3,6 +3,8 @@
 
 const STATE_KEY = "todayTab";
 const CALENDAR_KEY = "todayTabCalendar"; // cached events: derived data, kept apart from game state
+// Outlook tokens. Only this extension can read chrome.storage.local; never move this to storage.sync.
+const OUTLOOK_AUTH_KEY = "todayTabOutlookAuth";
 const hasChrome = typeof chrome !== "undefined" && chrome.storage?.local;
 
 async function read(key) {
@@ -26,6 +28,8 @@ export const load = () => read(STATE_KEY);
 export const save = (state) => write(STATE_KEY, state);
 export const loadCalendar = () => read(CALENDAR_KEY);
 export const saveCalendar = (cache) => write(CALENDAR_KEY, cache);
+export const loadOutlookAuth = () => read(OUTLOOK_AUTH_KEY);
+export const saveOutlookAuth = (auth) => write(OUTLOOK_AUTH_KEY, auth);
 
 /** Call fn(newState) when another tab saves the task state. */
 export function onExternalChange(fn) {
