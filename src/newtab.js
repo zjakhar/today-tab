@@ -265,8 +265,26 @@ function render() {
   renderCalendar(); // event "+" buttons depend on which events are already on the list
 
   const days = logic.streak(state);
-  els.streak.textContent = days === 1 ? "1-day streak" : `${days}-day streak`;
+  els.streak.textContent = days === 0 ? "Start a streak today" : `${days}-day streak`;
   els.streak.classList.toggle("active", days > 0);
+}
+
+/**
+ * The "Open calendar" menu is a native <details>, so it already opens and closes with a click,
+ * Enter or Space. Add the two things a menu should also do: close on Escape (focus back on the
+ * button) and on a click anywhere else.
+ */
+function setupCalendarMenu() {
+  const menu = document.querySelector(".calendar-menu");
+  document.addEventListener("click", (e) => {
+    if (menu.open && !menu.contains(e.target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
 }
 
 /** Roll over to a new day if the date changed while this tab was open. */
@@ -292,6 +310,7 @@ async function init() {
     else checkDay();
   });
   window.addEventListener("pagehide", () => storage.flush()); // closed or reloaded
+  setupCalendarMenu();
   setInterval(checkDay, 60_000);
 
   // Tasks are already on screen; the calendar fills in on its own and never blocks them.

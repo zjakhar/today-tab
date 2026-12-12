@@ -325,9 +325,46 @@ footer {
   font-weight: 600;
 }
 
-.calendar-link {
+/* "Open calendar" menu: a <details> whose list opens upward, since it sits at the bottom. */
+.calendar-menu { position: relative; }
+
+.calendar-menu summary {
+  list-style: none; /* hide the default disclosure triangle */
+  padding: 4px 8px;
+  margin-right: -8px;
+  border-radius: 6px;
   color: var(--accent);
+  cursor: pointer;
+  user-select: none;
+}
+
+.calendar-menu summary::-webkit-details-marker { display: none; }
+.calendar-menu summary::after { content: " ▾"; }
+.calendar-menu[open] summary::after { content: " ▴"; }
+.calendar-menu summary:hover,
+.calendar-menu[open] summary { background: var(--accent-soft); }
+
+.calendar-menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.calendar-menu-list a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--text);
   text-decoration: none;
 }
 
-.calendar-link:hover { text-decoration: underline; }
+.calendar-menu-list a:hover,
+.calendar-menu-list a:focus-visible { background: var(--accent-soft); }

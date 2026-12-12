@@ -145,3 +145,32 @@ test.describe("tasks", () => {
     await expect.poll(() => taskTexts(page)).toEqual(["Still to do", "From event"]);
   });
 });
+
+test.describe("footer", () => {
+  test("with no streak, the footer invites you to start one", async ({ page }) => {
+    await openNewTab(page);
+    await expect(page.locator("#streak")).toHaveText("Start a streak today");
+  });
+
+  test("the Open calendar menu lists each calendar and closes on Escape or a click outside", async ({ page }) => {
+    await openNewTab(page);
+    const toggle = page.getByText("Open calendar");
+    const outlook = page.getByRole("link", { name: "Outlook" });
+    const google = page.getByRole("link", { name: "Google Calendar" });
+    await expect(outlook).toBeHidden();
+
+    await toggle.click();
+    await expect(outlook).toHaveAttribute("href", "https://outlook.live.com/calendar/view/day");
+    await expect(google).toHaveAttribute("href", "https://calendar.google.com/calendar/r/day");
+    await expect(outlook).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(outlook).toBeHidden();
+    await expect(page.locator(".calendar-menu summary")).toBeFocused();
+
+    await toggle.click();
+    await expect(google).toBeVisible();
+    await page.locator("h1").click();
+    await expect(google).toBeHidden();
+  });
+});
