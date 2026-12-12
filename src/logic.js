@@ -1,10 +1,51 @@
 // Pure state logic for Today Tab. No DOM or chrome.* APIs here, so it can be unit-tested in Node.
 // Every function returns a new state object instead of mutating the one it was given.
 
-export const STATE_VERSION = 1;
+import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };
+
+// v2: every task has a priority (1–4, 4 = none) and a category (an id from task-options.json, or null).
+export const STATE_VERSION = 2;
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
 const MAX_HISTORY_DAYS = 400;
+
+// Priorities and categories are data, not code: see src/data/task-options.json.
+export const PRIORITIES = TASK_OPTIONS.priorities;
+export const CATEGORIES = TASK_OPTIONS.categories;
+export const DEFAULT_PRIORITY = 4;
+const PRIORITY_IDS = new Set(PRIORITIES.map((p) => p.id));
+const CATEGORY_IDS = new Set(CATEGORIES.map((c) => c.id));
+
+export const isPriority = (value) => PRIORITY_IDS.has(value);
+export const isCategory = (value) => value === null || CATEGORY_IDS.has(value);
+export const priorityInfo = (id) => PRIORITIES.find((p) => p.id === id);
+export const categoryInfo = (id) => CATEGORIES.find((c) => c.id === id);
+
+/** Find a category by id or alias, ignoring case: "gym" → "fitness". */
+export function findCategory(word) {
+  const w = word.toLowerCase();
+  return CATEGORIES.find((c) => c.id === w || c.aliases.includes(w))?.id;
+}
+
+/**
+ * Pull shortcuts out of typed text: "p1"–"p4" sets the priority and "#fitness" (or an alias such as
+ * "#gym") sets the category. Unknown #tags stay in the text. The last shortcut of each kind wins.
+ *   "Gym session #workout p1" → { text: "Gym session", priority: 1, category: "fitness" }
+ */
+export function parseTaskInput(input) {
+  const result = { text: "" };
+  const words = [];
+  for (const word of input.trim().split(/\s+/)) {
+    const p = /^p([1-4])$/i.exec(word);
+    const tag = /^#([\w-]+)$/.exec(word);
+    const category = tag && findCategory(tag[1]);
+    if (p) result.priority = Number(p[1]);
+    else if (category) result.category = category;
+    else if (word) words.push(word);
+  }
+  result.text = words.join(" ");
+  return result;
+}
 
 /** Local calendar date as "YYYY-MM-DD". */
 export function dateKey(date = new Date()) {
@@ -29,7 +70,25 @@ export function createState(today = dateKey()) {
 }
 
 // Each entry upgrades a state from version N to N + 1. Add one whenever the shape changes.
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  // v1 → v2: tasks gain a priority and a category.
+  1: (state) => ({
+    ...state,
+    version: 2,
+    day: {
+      ...state.day,
+      tasks: (state.day?.tasks ?? []).map((t) => ({ ...t, priority: DEFAULT_PRIORITY, category: null })),
+    },
+  }),
+};
+
+/**
+ * True when the stored data was written by a newer version of the extension (e.g. updated on
+ * another computer and synced here). That data must never be overwritten by this older code.
+ */
+export function isNewerVersion(raw) {
+  return Boolean(raw) && typeof raw.version === "number" && raw.version > STATE_VERSION;
+}
 
 /** Bring a stored state up to the current version. Unknown or missing data starts fresh. */
 export function migrate(raw, today = dateKey()) {
@@ -57,6 +116,8 @@ function isValidTask(task) {
     typeof task.text === "string" &&
     task.text.trim().length > 0 &&
     typeof task.done === "boolean" &&
+    isPriority(task.priority) &&
+    isCategory(task.category) &&
     (task.eventId === undefined || (typeof task.eventId === "string" && task.eventId.length > 0))
   );
 }
@@ -120,16 +181,40 @@ function newId() {
 }
 
 /**
- * Append a task. Pass { eventId } when it comes from a calendar event; the same event can't be
- * added twice while its task is on the list.
+ * Append a task. Typed text is parsed for shortcuts ("Run p1 #fitness"). Pass { eventId } when it
+ * comes from a calendar event: its title is taken as-is, and the same event can't be added twice
+ * while its task is on the list.
  */
 export function addTask(state, text, id = newId(), { eventId } = {}) {
-  const clean = text.trim();
-  if (!clean || state.day.tasks.length >= MAX_TASKS) return state;
+  const parsed = eventId === undefined ? parseTaskInput(text) : { text: text.trim() };
+  if (!parsed.text || state.day.tasks.length >= MAX_TASKS) return state;
   if (eventId !== undefined && hasEventTask(state, eventId)) return state;
-  const task = { id, text: clean, done: false };
+  const task = {
+    id,
+    text: parsed.text,
+    done: false,
+    priority: parsed.priority ?? DEFAULT_PRIORITY,
+    category: parsed.category ?? null,
+  };
   if (eventId !== undefined) task.eventId = eventId;
   return withTasks(state, [...state.day.tasks, task]);
+}
+
+function updateTask(state, id, changes) {
+  const task = state.day.tasks.find((t) => t.id === id);
+  if (!task || Object.entries(changes).every(([k, v]) => task[k] === v)) return state;
+  return withTasks(
+    state,
+    state.day.tasks.map((t) => (t.id === id ? { ...t, ...changes } : t))
+  );
+}
+
+export function setPriority(state, id, priority) {
+  return isPriority(priority) ? updateTask(state, id, { priority }) : state;
+}
+
+export function setCategory(state, id, category) {
+  return isCategory(category) ? updateTask(state, id, { category }) : state;
 }
 
 export function hasEventTask(state, eventId) {
@@ -159,16 +244,21 @@ export function moveTask(state, id, delta) {
   return moveTaskTo(state, id, to);
 }
 
-/** Change a task's text. Empty text removes the task. */
+/**
+ * Change a task's text; shortcuts typed into it ("p2", "#learning") set its priority or category.
+ * Empty text removes the task, but text that was only shortcuts keeps the old text.
+ */
 export function editTask(state, id, text) {
-  const clean = text.trim();
-  if (!clean) return removeTask(state, id);
   const task = state.day.tasks.find((t) => t.id === id);
-  if (!task || task.text === clean) return state; // no change: same object, so nothing re-renders
-  return withTasks(
-    state,
-    state.day.tasks.map((t) => (t.id === id ? { ...t, text: clean } : t))
-  );
+  if (!task) return state;
+  const parsed = parseTaskInput(text);
+  const hasShortcut = parsed.priority !== undefined || parsed.category !== undefined;
+  if (!parsed.text && !hasShortcut) return removeTask(state, id);
+
+  const changes = { text: parsed.text || task.text };
+  if (parsed.priority !== undefined) changes.priority = parsed.priority;
+  if (parsed.category !== undefined) changes.category = parsed.category;
+  return updateTask(state, id, changes); // no change: same object, so nothing re-renders
 }
 
 export function toggleTask(state, id) {

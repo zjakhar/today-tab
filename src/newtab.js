@@ -14,15 +14,20 @@ const els = {
   progress: document.getElementById("progress"),
   doneMessage: document.getElementById("done-message"),
   streak: document.getElementById("streak"),
+  taskSection: document.getElementById("task-section"),
+  updateNotice: document.getElementById("update-notice"),
 };
 
 let state;
 let focusAddInput = false;
 let focusTaskId = null; // after Alt+↑/↓, keep the cursor in the task that moved
 let drag = null; // { id, row, target } while a task is being dragged
+let openMenuTaskId = null; // the task whose priority/category menu is open
+let focusMenuValue = null; // after picking an option, keep focus on it ("p:1", "c:fitness")
+let readOnly = false; // sync holds data from a newer version: show nothing, change nothing
 
 async function commit(next) {
-  if (next === state) return;
+  if (readOnly || next === state) return;
   state = next;
   render();
   await storage.save(state);
@@ -63,7 +68,7 @@ let pending = null; // { id, x, y, onText } between pointerdown and the drag sta
 
 function onRowPointerDown(e, id) {
   if (e.button !== 0 || drag || pending) return;
-  if (e.target.closest("input[type='checkbox'], button")) return; // those are just clicks
+  if (e.target.closest("input[type='checkbox'], button, .task-menu")) return; // those are just clicks
   // On touch screens only the handle drags, so swiping over a task still scrolls the page.
   if (e.pointerType === "touch" && !e.target.closest(".drag-handle")) return;
 
@@ -149,6 +154,108 @@ const onDragKey = (e) => {
   if (e.key === "Escape") endDrag(false);
 };
 
+// ---- Priority and category ----
+
+function describeTags(task) {
+  const parts = [];
+  if (task.priority !== logic.DEFAULT_PRIORITY) parts.push(logic.priorityInfo(task.priority).name);
+  if (task.category) parts.push(logic.categoryInfo(task.category).label);
+  return parts.length ? parts.join(", ") : "No priority or category";
+}
+
+/** Shows the task's priority and category as pills; opens the menu to change them. */
+function tagsButton(task) {
+  const open = openMenuTaskId === task.id;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "task-tags";
+  button.setAttribute("aria-haspopup", "true");
+  button.setAttribute("aria-expanded", String(open));
+  const label = `Priority and category: ${describeTags(task)}`;
+  button.setAttribute("aria-label", label);
+  button.title = label;
+
+  if (task.priority !== logic.DEFAULT_PRIORITY) {
+    button.append(pill(`pill priority-${task.priority}`, logic.priorityInfo(task.priority).label));
+  }
+  if (task.category) button.append(pill("pill category", logic.categoryInfo(task.category).label));
+  if (!button.childElementCount) button.append(pill("tag-icon", "⚑")); // shown on hover
+
+  button.addEventListener("click", () => {
+    openMenuTaskId = open ? null : task.id;
+    focusMenuValue = open ? null : `p:${task.priority}`;
+    render();
+    if (open) focusTagsButton(task.id);
+  });
+  return button;
+}
+
+function pill(className, text) {
+  const span = document.createElement("span");
+  span.className = className;
+  span.textContent = text;
+  return span;
+}
+
+function focusTagsButton(id) {
+  document.querySelector(`.task[data-id="${CSS.escape(id)}"] .task-tags`)?.focus();
+}
+
+function closeTagMenu({ refocus = false } = {}) {
+  if (!openMenuTaskId) return;
+  const id = openMenuTaskId;
+  openMenuTaskId = null;
+  render();
+  if (refocus) focusTagsButton(id);
+}
+
+function optionButton(task, value, label, pressed, onPick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "menu-option";
+  button.textContent = label;
+  button.dataset.value = value;
+  button.setAttribute("aria-pressed", String(pressed));
+  button.addEventListener("click", () => {
+    focusMenuValue = value;
+    commit(onPick());
+  });
+  return button;
+}
+
+/** The open menu: priority and category, picked with clicks or Tab + Enter. Stays open while picking. */
+function tagMenu(task) {
+  const menu = document.createElement("div");
+  menu.className = "task-menu";
+  menu.setAttribute("role", "group");
+  menu.setAttribute("aria-label", `Priority and category for "${task.text}"`);
+
+  const priorities = document.createElement("div");
+  priorities.className = "menu-options";
+  for (const p of logic.PRIORITIES) {
+    priorities.append(
+      optionButton(task, `p:${p.id}`, p.label, task.priority === p.id, () => logic.setPriority(state, task.id, p.id))
+    );
+  }
+
+  const categories = document.createElement("div");
+  categories.className = "menu-options";
+  for (const c of [{ id: null, label: "None" }, ...logic.CATEGORIES]) {
+    categories.append(
+      optionButton(task, `c:${c.id}`, c.label, task.category === c.id, () => logic.setCategory(state, task.id, c.id))
+    );
+  }
+
+  menu.append(pill("menu-heading", "Priority"), priorities, pill("menu-heading", "Category"), categories);
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      closeTagMenu({ refocus: true });
+    }
+  });
+  return menu;
+}
+
 // ---- Rows ----
 
 function taskRow(task) {
@@ -196,7 +303,11 @@ function taskRow(task) {
 
   const remove = iconButton("remove", "×", `Remove "${task.text}"`, () => commit(logic.removeTask(state, task.id)));
 
-  li.append(handle, check, text, remove);
+  li.append(handle, check, text, tagsButton(task), remove);
+  if (openMenuTaskId === task.id) {
+    li.classList.add("menu-open");
+    li.append(tagMenu(task));
+  }
   return li;
 }
 
@@ -214,7 +325,8 @@ function addRow(index) {
       : index < logic.FOCUS_COUNT
         ? "Add another task"
         : "Add something else for today";
-  input.setAttribute("aria-label", "New task");
+  input.setAttribute("aria-label", "New task. Type p1 to p3 for priority, or a # category such as #fitness.");
+  input.title = "Tip: add p1–p3 for priority and #fitness, #learning, #social, #planning or #health";
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && input.value.trim()) {
       focusAddInput = true;
@@ -226,8 +338,7 @@ function addRow(index) {
   return li;
 }
 
-function render() {
-  if (drag) return; // a re-render mid-drag would pull the row out from under the pointer; endDrag renders
+function renderHeader() {
   const now = new Date();
   els.greeting.textContent = greetingFor(now.getHours());
   els.date.textContent = now.toLocaleDateString(undefined, {
@@ -235,6 +346,11 @@ function render() {
     month: "long",
     day: "numeric",
   });
+}
+
+function render() {
+  if (drag) return; // a re-render mid-drag would pull the row out from under the pointer; endDrag renders
+  renderHeader();
 
   // Top 3 in the first list, everything after in "Also today". The add row goes wherever the
   // next task would land.
@@ -256,6 +372,11 @@ function render() {
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
     }
+  }
+  if (openMenuTaskId && !tasks.some((t) => t.id === openMenuTaskId)) openMenuTaskId = null;
+  if (openMenuTaskId && focusMenuValue) {
+    document.querySelector(`.task-menu [data-value="${CSS.escape(focusMenuValue)}"]`)?.focus();
+    focusMenuValue = null;
   }
 
   const focusDone = logic.focusTasks(state.day).filter((t) => t.done).length;
@@ -289,25 +410,52 @@ function setupCalendarMenu() {
 
 /** Roll over to a new day if the date changed while this tab was open. */
 function checkDay() {
+  if (readOnly) return;
   commit(logic.startDay(state, logic.dateKey()));
 }
 
-async function init() {
-  state = logic.migrate(await storage.load());
-  const today = logic.startDay(state, logic.dateKey());
-  state = null; // force the first commit to save, so a migrated or new state is persisted
-  commit(today); // renders now; the (batched) save finishes in the background. Don't wait for it.
+/**
+ * Sync holds tasks saved by a newer version of Today Tab (updated on another computer). This copy
+ * can't read them and must not overwrite them: hide the tasks, stop saving, ask for an update.
+ */
+function enterReadOnly() {
+  readOnly = true;
+  storage.lock();
+  els.taskSection.hidden = true;
+  els.updateNotice.hidden = false;
+  els.streak.textContent = "";
+  renderHeader();
+}
 
-  // Another new tab changed the data: pick it up, unless the user is mid-edit here.
+async function init() {
+  storage.onNewerVersion(enterReadOnly);
+  const stored = await storage.load();
+  if (logic.isNewerVersion(stored)) {
+    enterReadOnly();
+  } else {
+    state = logic.migrate(stored);
+    const today = logic.startDay(state, logic.dateKey());
+    state = null; // force the first commit to save, so a migrated or new state is persisted
+    commit(today); // renders now; the (batched) save finishes in the background. Don't wait for it.
+  }
+
+  // Another tab or computer changed the data: pick it up, unless the user is mid-edit here.
   storage.onExternalChange((incoming) => {
+    if (readOnly) return;
+    if (logic.isNewerVersion(incoming)) return enterReadOnly();
     state = logic.migrate(incoming);
     const editing = document.activeElement?.closest?.(".tasks");
     if (!editing) render();
   });
 
+  // The priority/category menu closes on a click anywhere outside it.
+  document.addEventListener("click", (e) => {
+    if (openMenuTaskId && !e.target.closest(".task-menu, .task-tags")) closeTagMenu();
+  });
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) storage.flush(); // write any batched save before the tab goes away
-    else checkDay();
+    else if (!readOnly) checkDay();
   });
   window.addEventListener("pagehide", () => storage.flush()); // closed or reloaded
   setupCalendarMenu();
@@ -315,8 +463,8 @@ async function init() {
 
   // Tasks are already on screen; the calendar fills in on its own and never blocks them.
   initCalendar(document.getElementById("calendar"), {
-    isAdded: (eventKey) => logic.hasEventTask(state, eventKey),
-    canAdd: () => state.day.tasks.length < logic.MAX_TASKS,
+    isAdded: (eventKey) => !readOnly && logic.hasEventTask(state, eventKey),
+    canAdd: () => !readOnly && state.day.tasks.length < logic.MAX_TASKS,
     add: (event) =>
       commit(logic.addTask(state, event.title.slice(0, 120), undefined, { eventId: event.key })),
   });

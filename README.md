@@ -17,6 +17,10 @@ The long-term plan, turning finished tasks into an RPG-style game, is in [ROADMA
 
 - **Top 3 today.** Up to 10 tasks a day; the first 3 are your focus, the rest sit under
   *Also today*. Finish all of the Top 3 to keep your streak going.
+- **Priority and category.** Give a task a priority (P1–P3) and a category (Fitness, Learning,
+  Social, Money & planning, Health & home) from its menu, or type them as you add it:
+  `Run 5k p1 #fitness`. Aliases work too (`#gym`, `#coding`, `#email`…). They'll drive XP and
+  character stats in v2.
 - **Streak.** Consecutive days with the Top 3 done. Today doesn't break it until the day is over;
   with no streak, the footer reads *Start a streak today*.
 - **Drag to reorder.** Grab a task anywhere on its card, or press **Alt+↑ / Alt+↓** while editing.
@@ -32,6 +36,10 @@ The long-term plan, turning finished tasks into an RPG-style game, is in [ROADMA
   <img src="docs/screenshots/drag-to-top-3.png" alt="Dragging 'Book dentist appointment' into the Top 3; a green line marks where it will land" width="360">
   &nbsp;
   <img src="docs/screenshots/first-run.png" alt="First run: an empty Top 3, buttons to connect Outlook and Google Calendar, and 'Start a streak today'" width="360">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/task-menu.png" alt="A task's priority and category menu, open below it, with Fitness selected" width="440">
 </p>
 
 <p align="center">
@@ -91,13 +99,19 @@ A failed run uploads the Playwright report and traces (`npx playwright show-trac
 | --- | --- |
 | `manifest.json` | Manifest V3: new-tab override, `storage` and `identity` permissions, Google OAuth client, fixed `key` |
 | `newtab.html`, `newtab.css` | The page |
-| `src/logic.js` | Pure task logic: Top 3, streak, carry-over, validation, migrations. No DOM, no `chrome.*` |
+| `src/logic.js` | Pure task logic: Top 3, streak, carry-over, priority/category shortcuts, validation, migrations. No DOM, no `chrome.*` |
+| `src/data/task-options.json` | Priorities (with their XP) and categories (with the stat each raises, and aliases). Data, not code |
 | `src/calendar.js` | Pure calendar logic: parsing Google and Outlook responses, filtering, sorting, cache freshness |
 | `src/storage.js` | `chrome.storage.sync` for tasks (two items, batched writes), `storage.local` for the calendar cache and tokens |
 | `src/gcal.js`, `src/outlook.js` | Google sign-in via `chrome.identity.getAuthToken`; Outlook via `launchWebAuthFlow` + OAuth 2.0 PKCE |
 | `src/newtab.js`, `src/calendar-view.js` | The UI: render state, turn clicks, drags and keys into logic calls |
 | `test/` | Unit tests for the pure modules |
 | `e2e/` | Playwright tests; `e2e/fixtures.js` loads the extension with a fixed clock and time zone |
+
+Saved data carries a `version`; `migrate()` in `src/logic.js` upgrades older data on load. Because
+data syncs between computers, an older copy of the extension that finds data from a newer version
+shows an "update Today Tab" notice and stops saving, so it can never overwrite that data. Keep every
+install on the same version.
 
 Game and task rules stay in pure modules with unit tests; the UI and the `chrome.*` calls are thin
 layers on top. That's what lets the planned XP engine slot in without touching the UI.

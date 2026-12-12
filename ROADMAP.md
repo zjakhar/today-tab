@@ -55,6 +55,12 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 - The level curve gets steeper with each level (for example XP needed = 100 × level^1.5)
 - Keep the engine in its own module with no UI code, so every skin can reuse it and it can be unit-tested
 
+### Task priority and category (first step)
+
+- [x] Tasks have a priority (P1–P3, or none) and a category (Fitness/STR, Learning/INT, Social/CHA, Money & planning/WIS, Health & home/VIT), defined in `src/data/task-options.json` with their XP values and stats
+- [x] Set from a menu on each task, or typed: `p1`, `#fitness` (aliases such as `#gym`)
+- [x] Saved state is version 2, with a v1 → v2 migration. An older install that sees newer synced data stops saving and asks for an update
+
 ### Hero mode
 
 - I create a character: name, class and appearance. No separate versions for men and women; every user picks their own look.

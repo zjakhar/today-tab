@@ -80,17 +80,58 @@ async function readSync() {
 const recentWrites = [];
 const fingerprint = (items) => JSON.stringify([items[STATE_KEY], items[HISTORY_KEY]]);
 
-async function writeSync(state) {
+// Set once sync holds data from a newer version of the extension. From then on nothing is
+// written, so this (older) copy can never overwrite it. See onNewerVersion.
+let locked = false;
+let onLocked = () => {};
+
+/** Stop all writes, e.g. when the page sees newer data arrive. Drops any batched save. */
+export function lock() {
+  locked = true;
+  pending = null;
+  clearTimeout(timer);
+  for (const resolve of waiters) resolve();
+  waiters = [];
+}
+
+/** Call fn() if a save finds newer-version data in sync; saving is then switched off. */
+export function onNewerVersion(fn) {
+  onLocked = fn;
+}
+
+// The newest state version seen in sync: from load() and from every change event. Tracked as it
+// arrives, so writes can check it without reading storage first. (Reading first would delay the
+// write past pagehide, and a change made just before closing the tab would be lost.)
+let newestVersionSeen = 0;
+function noteVersion(value) {
+  if (typeof value?.version === "number" && value.version > newestVersionSeen) newestVersionSeen = value.version;
+}
+if (hasChrome) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && STATE_KEY in changes) noteVersion(changes[STATE_KEY].newValue);
+  });
+}
+
+function writeSync(state) {
+  if (locked) return Promise.resolve();
+  // Never overwrite data from a newer version of the extension (another computer may run one).
+  if (newestVersionSeen > state.version) {
+    lock();
+    onLocked();
+    return Promise.resolve();
+  }
   const items = toSyncItems(state);
   recentWrites.push(fingerprint(items));
   if (recentWrites.length > 5) recentWrites.shift();
-  if (hasChrome) await chrome.storage.sync.set(items);
-  else for (const [key, value] of Object.entries(items)) localStorage.setItem(key, JSON.stringify(value));
+  if (hasChrome) return chrome.storage.sync.set(items);
+  for (const [key, value] of Object.entries(items)) localStorage.setItem(key, JSON.stringify(value));
+  return Promise.resolve();
 }
 
 /** The saved state, or undefined on first run. Moves v1.x data out of storage.local once. */
 export async function load() {
   const state = fromSyncItems(await readSync());
+  noteVersion(state);
   if (state || !hasChrome) return state;
 
   const old = (await chrome.storage.local.get(STATE_KEY))[STATE_KEY];
@@ -109,6 +150,7 @@ let waiters = [];
  * a held Alt+↓ can't run into sync's 120-writes-a-minute limit. Resolves once written.
  */
 export function save(state) {
+  if (locked) return Promise.resolve();
   pending = state;
   clearTimeout(timer);
   timer = setTimeout(flush, SAVE_DELAY_MS);

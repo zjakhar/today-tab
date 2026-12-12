@@ -131,3 +131,24 @@ test("onExternalChange ignores this tab's own writes but reports other changes",
   await settle();
   assert.deepEqual(seen, [theirs]);
 });
+
+// Keep this test last: once locked, storage.js stays locked for the rest of this file.
+test("a save never overwrites data written by a newer version", async () => {
+  const newer = { version: L.STATE_VERSION + 1, day: { date: DAY, tasks: [] }, futureField: true };
+  let warned = 0;
+  S.onNewerVersion(() => warned++);
+
+  // Another computer, on a newer version, syncs its data here.
+  fake.sync.todayTab = structuredClone(newer);
+  for (const fn of fake.listeners) fn({ todayTab: { newValue: structuredClone(newer) } }, "sync");
+
+  S.save(sample());
+  await S.flush();
+  assert.equal(warned, 1);
+  assert.deepEqual(fake.sync.todayTab, newer); // untouched
+  assert.equal(fake.setCalls, 0);
+
+  S.save(sample()); // locked now: ignored
+  await S.flush();
+  assert.equal(fake.setCalls, 0);
+});

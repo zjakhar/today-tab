@@ -19,11 +19,11 @@ const event = (id, title, from, to) => ({
 const SAMPLE = {
   ...savedState({
     tasks: [
-      { text: "Finish the Q4 report draft", done: true },
-      "Review Sam's pull request",
-      "30-minute run",
-      "Book dentist appointment",
-      "Reply to landlord",
+      { text: "Finish the Q4 report draft", done: true, priority: 1, category: "planning" },
+      { text: "Review Sam's pull request", priority: 2, category: "learning" },
+      { text: "30-minute run", category: "fitness" },
+      { text: "Book dentist appointment", priority: 3, category: "health" },
+      { text: "Reply to landlord", category: "social" },
     ],
     completedDays: ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
   }),
@@ -101,6 +101,21 @@ test("open calendar menu", async () => {
   await page.screenshot({
     path: `${OUT}/calendar-menu.png`,
     clip: { x: main.x, y: box.y - 16, width: main.width, height: main.y + main.height - box.y + 16 },
+    animations: "disabled",
+  });
+  await context.close();
+});
+
+test("priority and category menu", async () => {
+  const { context, page } = await open();
+  await (await taskRow(page, "30-minute run")).locator(".task-tags").click();
+  await page.mouse.move(0, 0);
+  const main = await page.locator("main").boundingBox();
+  const list = await page.locator("#tasks").boundingBox();
+  const menu = await page.locator(".task-menu").boundingBox();
+  await page.screenshot({
+    path: `${OUT}/task-menu.png`,
+    clip: { x: main.x, y: list.y - 16, width: main.width, height: menu.y + menu.height - list.y + 32 },
     animations: "disabled",
   });
   await context.close();

@@ -1,0 +1,15 @@
+{
+  "priorities": [
+    { "id": 1, "label": "P1", "name": "Priority 1", "xp": 30 },
+    { "id": 2, "label": "P2", "name": "Priority 2", "xp": 20 },
+    { "id": 3, "label": "P3", "name": "Priority 3", "xp": 10 },
+    { "id": 4, "label": "None", "name": "No priority", "xp": 5 }
+  ],
+  "categories": [
+    { "id": "fitness", "label": "Fitness", "stat": "STR", "aliases": ["workout", "gym", "exercise", "run"] },
+    { "id": "learning", "label": "Learning", "stat": "INT", "aliases": ["coding", "code", "study", "read"] },
+    { "id": "social", "label": "Social", "stat": "CHA", "aliases": ["call", "calls", "email", "people"] },
+    { "id": "planning", "label": "Money & planning", "stat": "WIS", "aliases": ["money", "finance", "plan", "review"] },
+    { "id": "health", "label": "Health & home", "stat": "VIT", "aliases": ["sleep", "chores", "home", "chore"] }
+  ]
+}

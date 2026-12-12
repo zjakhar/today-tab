@@ -166,3 +166,98 @@ test("migrate starts fresh on missing or unknown data", () => {
   const s = fullDay(DAY);
   assert.equal(L.migrate(s, DAY), s);
 });
+
+// ---- v2: priority and category ----
+
+test("new tasks default to no priority and no category", () => {
+  const [task] = L.addTask(L.createState(DAY), "Plain", "1").day.tasks;
+  assert.equal(task.priority, L.DEFAULT_PRIORITY);
+  assert.equal(task.category, null);
+  assert.equal(L.createState(DAY).version, 2);
+});
+
+test("parseTaskInput pulls out p1–p4 and #category (or an alias)", () => {
+  assert.deepEqual(L.parseTaskInput("Gym session #workout p1"), { text: "Gym session", priority: 1, category: "fitness" });
+  assert.deepEqual(L.parseTaskInput("p3 Read chapter 4 #LEARNING"), { text: "Read chapter 4", priority: 3, category: "learning" });
+  assert.deepEqual(L.parseTaskInput("Call #mom about p2p"), { text: "Call #mom about p2p" }); // unknown tag, not a shortcut
+  assert.deepEqual(L.parseTaskInput("Pay rent p1 p2"), { text: "Pay rent", priority: 2 }); // last one wins
+  assert.deepEqual(L.parseTaskInput("  p5  "), { text: "p5" }); // only p1–p4
+});
+
+test("addTask applies typed shortcuts, but takes calendar event titles as-is", () => {
+  let s = L.addTask(L.createState(DAY), "Run 5k #fitness p1", "1");
+  assert.deepEqual(s.day.tasks[0], { id: "1", text: "Run 5k", done: false, priority: 1, category: "fitness" });
+
+  s = L.addTask(s, "Sprint review p1 #planning", "2", { eventId: "google:x" });
+  assert.equal(s.day.tasks[1].text, "Sprint review p1 #planning");
+  assert.equal(s.day.tasks[1].priority, L.DEFAULT_PRIORITY);
+
+  assert.equal(L.addTask(s, "p1 #fitness", "3").day.tasks.length, 2); // nothing but shortcuts: no task
+});
+
+test("setPriority and setCategory validate their input", () => {
+  let s = L.addTask(L.createState(DAY), "Task", "1");
+  s = L.setPriority(s, "1", 2);
+  s = L.setCategory(s, "1", "social");
+  assert.equal(s.day.tasks[0].priority, 2);
+  assert.equal(s.day.tasks[0].category, "social");
+
+  assert.equal(L.setPriority(s, "1", 9), s);
+  assert.equal(L.setCategory(s, "1", "cooking"), s);
+  assert.equal(L.setPriority(s, "1", 2), s); // unchanged: same object
+  assert.equal(L.setCategory(s, "1", null).day.tasks[0].category, null);
+});
+
+test("editTask applies shortcuts, and shortcut-only text keeps the old text", () => {
+  let s = L.addTask(L.createState(DAY), "Write essay", "1");
+  s = L.editTask(s, "1", "Write essay draft p2");
+  assert.deepEqual(s.day.tasks[0], { id: "1", text: "Write essay draft", done: false, priority: 2, category: null });
+  s = L.editTask(s, "1", "#learning");
+  assert.equal(s.day.tasks[0].text, "Write essay draft");
+  assert.equal(s.day.tasks[0].category, "learning");
+});
+
+test("priority and category carry over to the next day", () => {
+  const s = L.addTask(L.createState("2026-12-11"), "Stretch p2 #health", "1");
+  assert.deepEqual(L.startDay(s, DAY).day.tasks[0], {
+    id: "1", text: "Stretch", done: false, priority: 2, category: "health",
+  });
+});
+
+test("migrate upgrades v1 data: tasks get no priority and no category", () => {
+  const v1 = {
+    version: 1,
+    day: { date: DAY, tasks: [{ id: "a", text: "Old", done: true, eventId: "outlook:x" }] },
+    completedDays: ["2026-12-11"],
+  };
+  const v2 = L.migrate(v1, DAY);
+  assert.equal(v2.version, 2);
+  assert.deepEqual(v2.day.tasks[0], { id: "a", text: "Old", done: true, eventId: "outlook:x", priority: 4, category: null });
+  assert.deepEqual(v2.completedDays, ["2026-12-11"]);
+  assert.equal(L.isValidState(v2), true);
+});
+
+test("isValidState rejects a bad priority or category", () => {
+  const good = L.addTask(L.createState(DAY), "Task", "1");
+  const withTask = (changes) => ({ ...good, day: { ...good.day, tasks: [{ ...good.day.tasks[0], ...changes }] } });
+  assert.equal(L.isValidState(withTask({ priority: 0 })), false);
+  assert.equal(L.isValidState(withTask({ priority: "1" })), false);
+  assert.equal(L.isValidState(withTask({ priority: undefined })), false);
+  assert.equal(L.isValidState(withTask({ category: "cooking" })), false);
+  assert.equal(L.isValidState(withTask({ category: undefined })), false);
+});
+
+test("isNewerVersion spots data from a newer version of the extension", () => {
+  assert.equal(L.isNewerVersion({ version: L.STATE_VERSION + 1 }), true);
+  assert.equal(L.isNewerVersion({ version: L.STATE_VERSION }), false);
+  assert.equal(L.isNewerVersion({ version: 1 }), false);
+  assert.equal(L.isNewerVersion(undefined), false);
+});
+
+test("every category in task-options.json has a stat and unique aliases", () => {
+  const stats = new Set(["STR", "INT", "CHA", "WIS", "VIT"]);
+  const words = L.CATEGORIES.flatMap((c) => [c.id, ...c.aliases]);
+  assert.equal(new Set(words).size, words.length, "an alias is used twice");
+  for (const c of L.CATEGORIES) assert.ok(stats.has(c.stat), `${c.id} has stat ${c.stat}`);
+  assert.deepEqual(L.PRIORITIES.map((p) => p.id), [1, 2, 3, 4]);
+});

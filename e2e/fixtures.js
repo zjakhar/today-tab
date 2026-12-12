@@ -75,16 +75,15 @@ export async function openNewTab(page, storage) {
   await expect(page.locator("#date")).not.toBeEmpty();
 }
 
-/** A saved task state, as the two sync items storage.js writes. */
-export function savedState({ tasks = [], completedDays = [], date = TODAY } = {}) {
+/** A saved task state (current version), as the two sync items storage.js writes. */
+export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 2 } = {}) {
+  const defaults = (i) => ({ id: `t${i}`, done: false, priority: 4, category: null });
   return {
     todayTab: {
-      version: 1,
+      version,
       day: {
         date,
-        tasks: tasks.map((t, i) =>
-          typeof t === "string" ? { id: `t${i}`, text: t, done: false } : { id: `t${i}`, done: false, ...t }
-        ),
+        tasks: tasks.map((t, i) => (typeof t === "string" ? { ...defaults(i), text: t } : { ...defaults(i), ...t })),
       },
     },
     todayTabHistory: { completedDays },
@@ -118,8 +117,12 @@ export async function taskRow(page, text) {
  * the target card, so the dragged task lands above it.
  */
 export async function dragTask(page, fromText, { above }) {
-  const from = await (await taskRow(page, fromText)).locator(".task-text").boundingBox();
-  const target = await (await taskRow(page, above)).boundingBox();
+  const fromRow = await taskRow(page, fromText);
+  const targetRow = await taskRow(page, above);
+  await expect(fromRow).toBeVisible();
+  await expect(targetRow).toBeVisible();
+  const from = await fromRow.locator(".task-text").boundingBox();
+  const target = await targetRow.boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(target.x + target.width / 2, target.y + 2, { steps: 12 });

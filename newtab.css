@@ -310,6 +310,128 @@ a.event-title:hover { text-decoration: underline; }
   text-decoration: none;
 }
 
+/* ---- Priority and category ---- */
+
+:root {
+  --p1: #b42318; --p1-bg: #fde8e7;
+  --p2: #b54708; --p2-bg: #fdf0e1;
+  --p3: #175cd3; --p3-bg: #e5eefc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p1: #ff8a80; --p1-bg: #3d1f1c;
+    --p2: #ffb870; --p2-bg: #3b2a17;
+    --p3: #8ab4ff; --p3-bg: #1c2a40;
+  }
+}
+
+.task { position: relative; } /* anchors the menu */
+
+.task-tags {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.task-tags:hover,
+.task.menu-open .task-tags { background: var(--accent-soft); }
+
+.pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.pill.priority-1 { color: var(--p1); background: var(--p1-bg); }
+.pill.priority-2 { color: var(--p2); background: var(--p2-bg); }
+.pill.priority-3 { color: var(--p3); background: var(--p3-bg); }
+.pill.category { color: var(--muted); background: var(--bg); border: 1px solid var(--line); }
+
+/* With nothing set, the flag only shows on hover or keyboard focus, like the remove button. */
+.tag-icon {
+  color: var(--muted);
+  font-size: 0.85rem;
+  opacity: 0;
+}
+
+.task:hover .tag-icon,
+.task-tags:focus-visible .tag-icon,
+.task.menu-open .tag-icon { opacity: 1; }
+
+.task.done .pill { opacity: 0.55; }
+
+.task-menu {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 8px;
+  z-index: 10;
+  width: 300px;
+  padding: 10px 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  cursor: default;
+}
+
+.menu-heading {
+  display: block;
+  margin: 2px 0 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.menu-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.menu-options:last-child { margin-bottom: 0; }
+
+.menu-option {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.menu-option:hover { border-color: var(--accent); }
+
+.menu-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.update-notice {
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--p2);
+  border-radius: 10px;
+  background: var(--p2-bg);
+  color: var(--text);
+}
+
 footer {
   display: flex;
   justify-content: space-between;

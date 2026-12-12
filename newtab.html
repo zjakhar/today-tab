@@ -13,7 +13,12 @@
       <h1 id="date"></h1>
     </header>
 
-    <section aria-labelledby="tasks-heading">
+    <p id="update-notice" class="update-notice" role="alert" hidden>
+      Your tasks were saved by a newer version of Today Tab on another computer. Update or reload this
+      extension at <code>chrome://extensions</code> to see them. Nothing will be changed until then.
+    </p>
+
+    <section id="task-section" aria-labelledby="tasks-heading">
       <div class="section-head">
         <h2 id="tasks-heading">Top 3 today</h2>
         <span id="progress" class="progress"></span>
