@@ -42,7 +42,7 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 - GitHub repo with a README and screenshots
 - [x] GitHub Actions CI that runs the unit and Playwright tests on every push to main and on pull requests (`.github/workflows/ci.yml`)
 - [x] Daily reset: unfinished tasks roll over to the next day, in order; finished ones are dropped. Works at midnight in an open tab and on the first open after skipped days
-- Switch to `chrome.storage.sync` so data follows me across computers
+- [x] Switch to `chrome.storage.sync` so data follows me across computers. Stored as two items (tasks, streak history) to stay under the 8 KB per-item quota; saves batched (300 ms) to stay under 120 writes/minute; v1.x local data migrates once. Calendar cache and Outlook tokens stay in `storage.local`
 
 ---
 

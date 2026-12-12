@@ -23,8 +23,6 @@ const calendarCache = (providers) => ({
   ),
 });
 
-const eventTitles = (page) => page.locator(".event-title").allTextContents();
-
 test.describe("calendar", () => {
   test("offers to connect both calendars when neither is connected", async ({ page }) => {
     await openNewTab(page);
@@ -47,7 +45,7 @@ test.describe("calendar", () => {
       }),
     });
 
-    expect(await eventTitles(page)).toEqual(["Holiday", "Standup", "Dentist"]);
+    await expect(page.locator(".event-title")).toHaveText(["Holiday", "Standup", "Dentist"]);
     await expect(page.locator(".event-time")).toHaveText(["All day", "10:00 AM", "2:00 PM"]);
     await expect(page.locator(".calendar-refresh")).toBeVisible();
   });
@@ -60,7 +58,7 @@ test.describe("calendar", () => {
 
     const add = page.getByRole("button", { name: 'Add "Dentist" to today\'s list' });
     await add.click();
-    expect(await taskTexts(page)).toEqual(["Existing", "Dentist"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Existing", "Dentist"]);
 
     const added = page.getByRole("button", { name: '"Dentist" is on today\'s list' });
     await expect(added).toBeDisabled();

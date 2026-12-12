@@ -22,15 +22,22 @@ export const TODAY = "2026-12-12";
 export const at = (hhmm, date = TODAY) => new Date(`${date}T${hhmm}:00-05:00`);
 export const NOW = at("09:00");
 
+/** A fresh Chromium profile with the extension loaded and the clock fixed at NOW. */
+export async function launchWithExtension(options = {}) {
+  const context = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    timezoneId: TIMEZONE,
+    locale: "en-US",
+    args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+    ...options,
+  });
+  await context.clock.install({ time: NOW });
+  return context;
+}
+
 export const test = base.extend({
   context: async ({}, use) => {
-    const context = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      timezoneId: TIMEZONE,
-      locale: "en-US",
-      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
-    });
-    await context.clock.install({ time: NOW });
+    const context = await launchWithExtension();
     await use(context);
     await context.close();
   },
@@ -41,25 +48,34 @@ export const test = base.extend({
 
 export { expect };
 
+// Task state lives in chrome.storage.sync; everything else (calendar cache, Outlook tokens) in local.
+const SYNC_KEYS = ["todayTab", "todayTabHistory"];
+
+/** Read a chrome.storage area from the page, e.g. to check where something was saved. */
+export const readStorage = (page, area) => page.evaluate((a) => chrome.storage[a].get(null), area);
+
 /**
- * Open the new-tab page. With `storage`, write those chrome.storage.local keys first and reload,
- * so the page starts from that data (e.g. a saved state or a calendar cache).
+ * Open the new-tab page. With `storage`, write those keys first (task-state keys to sync, the rest
+ * to local) and reload, so the page starts from that data.
  */
 export async function openNewTab(page, storage) {
   await page.goto(NEWTAB_URL);
   if (storage) {
-    // On load the page saves its starting state (asynchronously). Wait for that first save, or
-    // it can land after ours and overwrite the seeded data.
-    await expect
-      .poll(() => page.evaluate(async () => Boolean((await chrome.storage.local.get("todayTab")).todayTab)))
-      .toBe(true);
-    await page.evaluate((data) => chrome.storage.local.set(data), storage);
+    // On load the page saves its starting state (batched, so a moment later). Wait for that first
+    // save, or it can land after ours and overwrite the seeded data.
+    await expect.poll(async () => Boolean((await readStorage(page, "sync")).todayTab)).toBe(true);
+    const sync = Object.fromEntries(Object.entries(storage).filter(([k]) => SYNC_KEYS.includes(k)));
+    const local = Object.fromEntries(Object.entries(storage).filter(([k]) => !SYNC_KEYS.includes(k)));
+    await page.evaluate(
+      ([s, l]) => Promise.all([chrome.storage.sync.set(s), chrome.storage.local.set(l)]),
+      [sync, local]
+    );
     await page.reload();
   }
   await expect(page.locator("#date")).not.toBeEmpty();
 }
 
-/** A saved task state in the shape logic.js stores. */
+/** A saved task state, as the two sync items storage.js writes. */
 export function savedState({ tasks = [], completedDays = [], date = TODAY } = {}) {
   return {
     todayTab: {
@@ -70,8 +86,8 @@ export function savedState({ tasks = [], completedDays = [], date = TODAY } = {}
           typeof t === "string" ? { id: `t${i}`, text: t, done: false } : { id: `t${i}`, done: false, ...t }
         ),
       },
-      completedDays,
     },
+    todayTabHistory: { completedDays },
   };
 }
 

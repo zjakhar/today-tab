@@ -278,7 +278,7 @@ async function init() {
   state = logic.migrate(await storage.load());
   const today = logic.startDay(state, logic.dateKey());
   state = null; // force the first commit to save, so a migrated or new state is persisted
-  await commit(today);
+  commit(today); // renders now; the (batched) save finishes in the background. Don't wait for it.
 
   // Another new tab changed the data: pick it up, unless the user is mid-edit here.
   storage.onExternalChange((incoming) => {
@@ -288,8 +288,10 @@ async function init() {
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkDay();
+    if (document.hidden) storage.flush(); // write any batched save before the tab goes away
+    else checkDay();
   });
+  window.addEventListener("pagehide", () => storage.flush()); // closed or reloaded
   setInterval(checkDay, 60_000);
 
   // Tasks are already on screen; the calendar fills in on its own and never blocks them.

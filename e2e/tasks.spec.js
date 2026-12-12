@@ -16,7 +16,7 @@ test.describe("tasks", () => {
     await expect(page.locator(".task.add input")).toHaveAttribute("placeholder", /most important/);
 
     for (const text of ["Write report", "Gym", "Call mom"]) await addTask(page, text);
-    expect(await taskTexts(page)).toEqual(["Write report", "Gym", "Call mom"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Write report", "Gym", "Call mom"]);
     await expect(page.locator("#progress")).toHaveText("0/3");
 
     for (const text of ["Write report", "Gym", "Call mom"]) {
@@ -27,7 +27,7 @@ test.describe("tasks", () => {
     await expect(page.locator("#streak")).toHaveText("1-day streak");
 
     await page.reload();
-    expect(await taskTexts(page)).toEqual(["Write report", "Gym", "Call mom"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Write report", "Gym", "Call mom"]);
     await expect(page.locator(".task[data-id] input[type=checkbox]:checked")).toHaveCount(3);
   });
 
@@ -51,27 +51,27 @@ test.describe("tasks", () => {
     await draft.click();
     await draft.fill("Final version");
     await draft.press("Enter");
-    expect(await taskTexts(page)).toEqual(["Final version", "Keep me"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Final version", "Keep me"]);
 
     const final = (await taskRow(page, "Final version")).locator(".task-text");
     await final.click();
     await final.fill("");
     await final.press("Enter");
-    expect(await taskTexts(page)).toEqual(["Keep me"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Keep me"]);
 
     await page.reload();
-    expect(await taskTexts(page)).toEqual(["Keep me"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Keep me"]);
   });
 
   test("dragging a card from Also today into the Top 3", async ({ page }) => {
     await openNewTab(page, savedState({ tasks: ["a", "b", "c", "d", "e"] }));
 
     await dragTask(page, "e", { above: "a" });
-    expect(await taskTexts(page)).toEqual(["e", "a", "b", "c", "d"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["e", "a", "b", "c", "d"]);
     await expect(page.locator("#extra-tasks .task[data-id]")).toHaveCount(2); // "c" was pushed out
 
     await page.reload(); // the new order was saved
-    expect(await taskTexts(page)).toEqual(["e", "a", "b", "c", "d"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["e", "a", "b", "c", "d"]);
   });
 
   test("Escape cancels a drag", async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe("tasks", () => {
     await expect(page.locator(".task.dragging")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await page.mouse.up();
-    expect(await taskTexts(page)).toEqual(["a", "b", "c"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["a", "b", "c"]);
   });
 
   test("a click on the text edits instead of dragging", async ({ page }) => {
@@ -92,7 +92,7 @@ test.describe("tasks", () => {
     await text.click();
     await expect(text).toBeFocused();
     await expect(page.locator(".task.dragging")).toHaveCount(0);
-    expect(await taskTexts(page)).toEqual(["a", "b"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["a", "b"]);
   });
 
   test("Alt+ArrowUp / Alt+ArrowDown move a task and keep the cursor in it", async ({ page }) => {
@@ -100,11 +100,11 @@ test.describe("tasks", () => {
     await (await taskRow(page, "d")).locator(".task-text").click();
 
     await page.keyboard.press("Alt+ArrowUp");
-    expect(await taskTexts(page)).toEqual(["a", "b", "d", "c"]); // "d" joined the Top 3
+    await expect.poll(() => taskTexts(page)).toEqual(["a", "b", "d", "c"]); // "d" joined the Top 3
     await expect((await taskRow(page, "d")).locator(".task-text")).toBeFocused();
 
     await page.keyboard.press("Alt+ArrowDown");
-    expect(await taskTexts(page)).toEqual(["a", "b", "c", "d"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["a", "b", "c", "d"]);
   });
 
   test("the streak continues from previous days", async ({ page }) => {
@@ -126,7 +126,7 @@ test.describe("tasks", () => {
     await page.clock.fastForward("15:00:30");
 
     await expect(page.locator("#date")).toHaveText("Sunday, December 13");
-    expect(await taskTexts(page)).toEqual(["d", "e"]); // finished a, b, c dropped
+    await expect.poll(() => taskTexts(page)).toEqual(["d", "e"]); // finished a, b, c dropped
     await expect(page.locator("#tasks .task[data-id] input:checked")).toHaveCount(0);
     await expect(page.locator("#progress")).toHaveText("0/3");
     await expect(page.locator("#streak")).toHaveText("1-day streak"); // yesterday's Top 3 counted
@@ -142,6 +142,6 @@ test.describe("tasks", () => {
       })
     );
     await expect(page.locator("#date")).toHaveText("Saturday, December 12");
-    expect(await taskTexts(page)).toEqual(["Still to do", "From event"]);
+    await expect.poll(() => taskTexts(page)).toEqual(["Still to do", "From event"]);
   });
 });
