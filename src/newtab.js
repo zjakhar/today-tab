@@ -3,6 +3,7 @@
 
 import * as logic from "./logic.js";
 import * as storage from "./storage.js";
+import { initCalendar } from "./calendar-view.js";
 
 const els = {
   greeting: document.getElementById("greeting"),
@@ -138,6 +139,9 @@ async function init() {
     if (!document.hidden) checkDay();
   });
   setInterval(checkDay, 60_000);
+
+  // Tasks are already on screen; the calendar fills in on its own and never blocks them.
+  initCalendar(document.getElementById("calendar"));
 }
 
 init();

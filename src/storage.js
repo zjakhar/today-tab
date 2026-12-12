@@ -1,35 +1,41 @@
 // Thin wrapper around chrome.storage.local. Falls back to localStorage when the page
 // is opened outside the extension (e.g. straight from disk while developing).
 
-const KEY = "todayTab";
+const STATE_KEY = "todayTab";
+const CALENDAR_KEY = "todayTabCalendar"; // cached events: derived data, kept apart from game state
 const hasChrome = typeof chrome !== "undefined" && chrome.storage?.local;
 
-export async function load() {
+async function read(key) {
   if (hasChrome) {
-    const result = await chrome.storage.local.get(KEY);
-    return result[KEY];
+    const result = await chrome.storage.local.get(key);
+    return result[key];
   }
-  const raw = localStorage.getItem(KEY);
+  const raw = localStorage.getItem(key);
   return raw ? JSON.parse(raw) : undefined;
 }
 
-export async function save(state) {
+async function write(key, value) {
   if (hasChrome) {
-    await chrome.storage.local.set({ [KEY]: state });
+    await chrome.storage.local.set({ [key]: value });
   } else {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(value));
   }
 }
 
-/** Call fn(newState) when another tab saves. */
+export const load = () => read(STATE_KEY);
+export const save = (state) => write(STATE_KEY, state);
+export const loadCalendar = () => read(CALENDAR_KEY);
+export const saveCalendar = (cache) => write(CALENDAR_KEY, cache);
+
+/** Call fn(newState) when another tab saves the task state. */
 export function onExternalChange(fn) {
   if (hasChrome) {
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === "local" && changes[KEY]) fn(changes[KEY].newValue);
+      if (area === "local" && changes[STATE_KEY]) fn(changes[STATE_KEY].newValue);
     });
   } else {
     window.addEventListener("storage", (e) => {
-      if (e.key === KEY && e.newValue) fn(JSON.parse(e.newValue));
+      if (e.key === STATE_KEY && e.newValue) fn(JSON.parse(e.newValue));
     });
   }
 }

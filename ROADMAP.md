@@ -20,6 +20,19 @@ A Chrome new-tab extension (Manifest V3) that shows my top 3 tasks for the day a
 
 ---
 
+## v1.1: Today's calendar (moved up from v5)
+
+Pulled forward after first use: not seeing my day's events was the one thing missing. It has no dependency on the XP engine or skins, so moving it doesn't affect anything later.
+
+- Show the rest of today's events (all-day first, then timed events that haven't ended)
+- Sign in with `chrome.identity.getAuthToken`, read-only scope (`calendar.events.readonly`)
+- A "Connect Google Calendar" button, so the consent prompt only ever appears when I click it
+- Cache events in `chrome.storage.local` for 10 minutes so new tabs never wait on the network
+- Fixed extension ID via `key` in the manifest, so the OAuth client keeps working
+- Event filtering and sorting as pure, unit-tested functions; the API call stays in a thin layer that tests can replace
+
+---
+
 ## v1.5: Solid foundation
 
 - Playwright tests that load the unpacked extension in Chromium (add task, complete task, streak logic, midnight rollover)
@@ -86,7 +99,6 @@ The user picks a skin in settings and can switch at any time without losing prog
 ## v5: Integrations
 
 - **Todoist sync:** pull today's tasks and projects (projects map to bosses, subtasks to fights). Completing a task in either place updates both
-- **Google Calendar:** show today's next few events via the `chrome.identity` OAuth flow
 - **Focus timer:** a Pomodoro timer tied to a task, using `chrome.alarms` and notifications. Finishing a session gives bonus XP
 
 ---
