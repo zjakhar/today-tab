@@ -38,7 +38,7 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ## v1.5: Solid foundation
 
-- Playwright tests that load the unpacked extension in Chromium (add task, complete task, streak logic, midnight rollover)
+- [x] Playwright tests that load the unpacked extension in Chromium (add task, complete task, streak logic, midnight rollover), plus drag and drop, Alt+arrows, and the calendar (seeded cache, Outlook via routed Graph responses, event → task). `npm run test:e2e`
 - GitHub repo with a README and screenshots
 - GitHub Actions CI that runs the tests on every push
 - Daily reset: unfinished tasks roll over to the next day
