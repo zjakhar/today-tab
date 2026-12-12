@@ -248,3 +248,11 @@ test("focus timer running", async () => {
   await page.locator("main").screenshot({ path: `${OUT}/focus-idle.png`, animations: "disabled" });
   await context.close();
 });
+
+test("settings with Todoist", async () => {
+  const { context, page } = await open({ data: savedState({}) });
+  await page.goto(page.url().replace("newtab.html", "settings.html"));
+  await page.locator("#todoist").scrollIntoViewIfNeeded();
+  await page.locator("main").screenshot({ path: `${OUT}/settings.png`, animations: "disabled" });
+  await context.close();
+});

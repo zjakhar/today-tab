@@ -31,6 +31,31 @@
         </fieldset>
       </form>
       <p id="skin-next" class="skin-next" hidden></p>
+
+      <section id="todoist" class="settings-section" aria-labelledby="todoist-heading">
+        <h2 id="todoist-heading" class="field-label">Todoist</h2>
+        <p class="form-intro">
+          Bring today's and overdue Todoist tasks into your list, and check them off in either
+          place. On the Projects page you can also import a Todoist project as a project.
+        </p>
+        <form id="todoist-connect" class="todoist-connect">
+          <label for="todoist-token">Your Todoist API token</label>
+          <p id="todoist-token-help" class="sheet-note">
+            In Todoist, open Settings → Integrations → Developer and copy the API token. It's
+            kept on this computer only, and sent only to Todoist.
+          </p>
+          <div class="todoist-row">
+            <input id="todoist-token" type="password" autocomplete="off" spellcheck="false"
+                   aria-describedby="todoist-token-help" maxlength="100">
+            <button class="primary" type="submit">Connect</button>
+          </div>
+        </form>
+        <div id="todoist-connected" class="todoist-row" hidden>
+          <span>Connected on this computer.</span>
+          <button id="todoist-disconnect" type="button" class="secondary">Disconnect</button>
+        </div>
+        <p id="todoist-message" class="sheet-note" role="status"></p>
+      </section>
     </div>
   </main>
 </body>

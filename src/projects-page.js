@@ -7,6 +7,8 @@ import { startPage } from "./page-state.js";
 import { bossArt } from "./boss-art.js";
 import { showSystemMessages } from "./popups.js";
 import { themeFor, fill } from "./themes.js";
+import * as todoistApi from "./todoist-api.js";
+import { createTodoistSync } from "./todoist-sync.js";
 
 const $ = (id) => document.getElementById(id);
 let focusKey = null; // after a re-render, focus the element with this data-focus value
@@ -15,6 +17,68 @@ const page = startPage({
   render,
   isBusy: () => document.activeElement?.matches?.("input[type='text']"),
   onReadOnly: () => ($("projects-content").hidden = true),
+  onCommit: (before, after) => todoist.pushChanges(before, after).catch(showTodoistError),
+});
+
+// Todoist: imported projects follow their Todoist tasks; steps checked here are closed there.
+const todoist = createTodoistSync({
+  getState: () => page.state,
+  apply: (next) => {
+    if (page.readOnly || next === page.state) return;
+    const before = page.state;
+    page.commit(next, { fromTodoist: true });
+    showSystemMessages(logic.systemMessages(before, page.state));
+  },
+  onError: showTodoistError,
+});
+
+function showTodoistError(e) {
+  $("todoist-import-message").textContent = e?.message ?? "Todoist sync failed.";
+}
+
+/** Fill the "Import from Todoist" picker, if Todoist is connected. */
+async function setupTodoistImport() {
+  const token = await todoistApi.getToken();
+  if (!token) return;
+  $("todoist-import").hidden = false;
+  try {
+    const list = await todoistApi.projects(token);
+    const select = $("todoist-project");
+    select.replaceChildren(...list.map((p) => new Option(p.name, p.id)));
+    select.dataset.loaded = "true";
+    markImported();
+  } catch (e) {
+    showTodoistError(e);
+  }
+}
+
+/** Projects already imported can't be picked again. */
+function markImported() {
+  for (const option of $("todoist-project").options) {
+    option.disabled = Boolean(page.state) && logic.hasTodoistProject(page.state, option.value);
+  }
+}
+
+$("todoist-import").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const select = $("todoist-project");
+  const option = select.selectedOptions[0];
+  if (!option || option.disabled || page.readOnly) return;
+  const message = $("todoist-import-message");
+  try {
+    const token = await todoistApi.getToken();
+    const tasks = await todoistApi.projectTasks(token, option.value);
+    const next = logic.importTodoistProject(page.state, { id: option.value, name: option.text }, tasks);
+    if (next === page.state) {
+      message.textContent = page.state.projects.length >= bosses.LIMITS.projects ? "You have the most projects already." : "Couldn't import that project.";
+      return;
+    }
+    const added = next.projects.at(-1);
+    message.textContent = `Imported ${added.name} with ${added.steps.length} steps${tasks.length > added.steps.length ? ` (the first ${added.steps.length} of ${tasks.length})` : ""}.`;
+    act(next, `add:${added.id}`);
+  } catch (err) {
+    showTodoistError(err);
+  }
 });
 
 /** Commit a change, with system messages for damage, defeats and loot (and Hero mode extras). */
@@ -178,6 +242,8 @@ function render() {
   const full = projects.length >= bosses.LIMITS.projects;
   $("project-name").disabled = full;
   $("new-project").querySelector("button").disabled = full;
+  $("todoist-import").querySelector("button").disabled = full;
+  if ($("todoist-project").dataset.loaded) markImported();
   $("project-limit").hidden = !full;
   $("project-limit").textContent = `You can have ${bosses.LIMITS.projects} going at once. Finish or delete one to start another.`;
 
@@ -205,3 +271,6 @@ $("new-project").addEventListener("submit", (e) => {
   const added = next.projects.at(-1);
   act(next, `add:${added.id}`);
 });
+
+setupTodoistImport();
+page.ready?.then?.(() => todoist.sync());

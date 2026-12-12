@@ -53,10 +53,10 @@ test("focus XP is banked with the day, and the next day starts with none", () =>
   assert.ok(L.isValidState(s));
 });
 
-test("v6 data migrates to v7 unchanged apart from the version", () => {
+test("v6 data migrates to the current version unchanged apart from the version", () => {
   const v6 = { ...L.createState(DAY), version: 6 };
   delete v6.day.focusSessions;
   const v7 = L.migrate(v6, DAY);
-  assert.equal(v7.version, 7);
+  assert.equal(v7.version, L.STATE_VERSION);
   assert.deepEqual(v7.day, v6.day);
 });

@@ -9,15 +9,19 @@ import * as storage from "./storage.js";
 /**
  * render(): redraw from page.state. isBusy(): true while the user is mid-edit, so a change from
  * another tab doesn't redraw under them. onReadOnly(): hide the page's content (the notice shows).
+ * onCommit(before, after): after each change made on this page (e.g. to tell Todoist).
  */
-export function startPage({ render, isBusy = () => false, onReadOnly = () => {} }) {
+export function startPage({ render, isBusy = () => false, onReadOnly = () => {}, onCommit = () => {} }) {
   const page = {
     state: null,
     readOnly: false,
-    async commit(next) {
+    /** fromTodoist: the change came from Todoist, so onCommit doesn't push it back there. */
+    async commit(next, { fromTodoist = false } = {}) {
       if (page.readOnly || next === page.state) return;
+      const before = page.state;
       page.state = logic.settle(next);
       render();
+      if (before && !fromTodoist) onCommit(before, page.state);
       await storage.save(page.state);
     },
   };

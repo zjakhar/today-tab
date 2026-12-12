@@ -16,7 +16,7 @@ import { themeFor, fill } from "./themes.js";
 // game.loot (items won from bosses); hero.equipped (loot worn, by slot). Tasks may carry a stepRef.
 // v6: "skin" picks how progress is shown (plain, hero, pet, monster); "pet" and "monsters" hold
 // those companions. Switching skins never loses anything: each keeps its own data.
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 export const SKINS = ["plain", "hero", "pet", "monster"];
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
@@ -117,6 +117,8 @@ const MIGRATIONS = {
   5: (state) => ({ ...state, version: 6, skin: state.hero ? "hero" : "plain", pet: null, monsters: null }),
   // v6 → v7: finished focus sessions (ids) are kept on the day. Nothing to fill in: none yet.
   6: (state) => ({ ...state, version: 7 }),
+  // v7 → v8: tasks, steps and projects can be linked to Todoist (todoistId). Nothing linked yet.
+  7: (state) => ({ ...state, version: 8 }),
 };
 
 /**
@@ -156,7 +158,8 @@ function isValidTask(task) {
     isPriority(task.priority) &&
     isCategory(task.category) &&
     (task.eventId === undefined || (typeof task.eventId === "string" && task.eventId.length > 0)) &&
-    (task.stepRef === undefined || (typeof task.stepRef === "string" && task.stepRef.includes(":")))
+    (task.stepRef === undefined || (typeof task.stepRef === "string" && task.stepRef.includes(":"))) &&
+    isOptionalTodoistId(task.todoistId)
   );
 }
 
@@ -171,6 +174,7 @@ export function isValidState(state) {
   if (!day.tasks.every(isValidTask)) return false;
   if (new Set(day.tasks.map((t) => t.id)).size !== day.tasks.length) return false;
   if (day.focusSessions !== undefined && !isValidFocusSessions(day.focusSessions)) return false;
+  if (day.todoistSkip !== undefined && !(Array.isArray(day.todoistSkip) && day.todoistSkip.length <= MAX_TODOIST_SKIP && day.todoistSkip.every(isTodoistId))) return false;
 
   return (
     Array.isArray(completedDays) &&
@@ -396,7 +400,10 @@ export function toggleTask(state, id) {
 }
 
 export function removeTask(state, id) {
-  return withTasks(state, state.day.tasks.filter((t) => t.id !== id));
+  const task = state.day.tasks.find((t) => t.id === id);
+  const next = withTasks(state, state.day.tasks.filter((t) => t.id !== id));
+  // A Todoist task deleted here stays off today's list: the next sync must not bring it back.
+  return task?.todoistId ? skipTodoist(next, task.todoistId) : next;
 }
 
 /**
@@ -473,7 +480,8 @@ function isValidStep(step) {
     typeof step.id === "string" && step.id.length > 0 &&
     isText(step.text, bosses.LIMITS.stepLength) &&
     typeof step.done === "boolean" &&
-    isPriority(step.priority)
+    isPriority(step.priority) &&
+    isOptionalTodoistId(step.todoistId)
   );
 }
 
@@ -488,6 +496,7 @@ function isValidProject(p) {
     typeof p.touchedOn === "string" && DATE_KEY.test(p.touchedOn) &&
     Array.isArray(p.steps) && p.steps.length <= bosses.LIMITS.steps &&
     p.steps.every(isValidStep) &&
+    isOptionalTodoistId(p.todoistId) &&
     new Set(p.steps.map((st) => st.id)).size === p.steps.length
   );
 }
@@ -801,4 +810,121 @@ export function renameCreature(state, id, nickname) {
   const name = nickname.trim().slice(0, monsters.NAME_MAX);
   if (!m || !m.team.some((c) => c.id === id && c.nickname !== name)) return state;
   return { ...state, monsters: { ...m, team: m.team.map((c) => (c.id === id ? { ...c, nickname: name } : c)) } };
+}
+
+// ---- Todoist (the API calls are in todoist-api.js; these are the rules, with no network) ----
+//
+// Linked items carry the Todoist task's id as `todoistId`: today's tasks pulled from Todoist,
+// and the steps of a project imported from Todoist. Done-state goes both ways:
+//   - here → Todoist: after a change, todoistChanges(before, after) lists the ids to close/reopen;
+//   - Todoist → here: mergeTodoistToday / mergeTodoistProject apply what the API returned.
+
+const TODOIST_ID = /^[A-Za-z0-9_-]{1,24}$/; // Todoist ids are ~16 characters
+const MAX_TODOIST_SKIP = 20;
+const isTodoistId = (id) => typeof id === "string" && TODOIST_ID.test(id);
+const isOptionalTodoistId = (id) => id === undefined || isTodoistId(id);
+
+/** Todoist's priority is 4 (urgent) to 1 (normal); ours is p1 (urgent) to p4. */
+export function fromTodoistPriority(p) {
+  return Number.isInteger(p) && p >= 1 && p <= 4 ? 5 - p : DEFAULT_PRIORITY;
+}
+
+function skipTodoist(state, todoistId) {
+  const skip = state.day.todoistSkip ?? [];
+  if (skip.includes(todoistId)) return state;
+  return { ...state, day: { ...state.day, todoistSkip: [...skip, todoistId].slice(-MAX_TODOIST_SKIP) } };
+}
+
+/** Every Todoist-linked item's done-state, by Todoist id. */
+function todoistDone(state) {
+  const done = new Map();
+  for (const t of state.day.tasks) if (t.todoistId) done.set(t.todoistId, t.done);
+  for (const p of state.projects) for (const st of p.steps) if (st.todoistId) done.set(st.todoistId, st.done);
+  return done;
+}
+
+/** What to send to Todoist after a change here: [{ id, done }] for each linked item that flipped. */
+export function todoistChanges(before, after) {
+  if (!before || !after) return [];
+  const was = todoistDone(before);
+  const out = [];
+  for (const [id, done] of todoistDone(after)) if (was.has(id) && was.get(id) !== done) out.push({ id, done });
+  return out;
+}
+
+/**
+ * Apply Todoist's "today | overdue" list (active tasks: [{ id, content, priority }]).
+ * - New ones join today's list (if there's room and they weren't deleted here today).
+ * - Linked tasks done here but still open in Todoist are returned in `close` (a push that failed).
+ * - Linked open tasks Todoist no longer lists are returned in `missing`: the caller asks Todoist
+ *   whether each was completed or moved, then calls resolveTodoistMissing.
+ */
+export function mergeTodoistToday(state, remote) {
+  const active = new Map(remote.filter((t) => isTodoistId(t.id)).map((t) => [t.id, t]));
+  const skip = new Set(state.day.todoistSkip ?? []);
+  const linked = new Set(state.day.tasks.filter((t) => t.todoistId).map((t) => t.todoistId));
+  const close = state.day.tasks.filter((t) => t.todoistId && t.done && active.has(t.todoistId)).map((t) => t.todoistId);
+  const missing = state.day.tasks.filter((t) => t.todoistId && !t.done && !active.has(t.todoistId)).map((t) => t.todoistId);
+  const tasks = [...state.day.tasks];
+  for (const t of active.values()) {
+    if (linked.has(t.id) || skip.has(t.id) || tasks.length >= MAX_TASKS) continue;
+    const text = String(t.content ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!text) continue;
+    tasks.push({ id: newId(), text, done: false, priority: fromTodoistPriority(t.priority), category: null, todoistId: t.id });
+  }
+  const next = tasks.length === state.day.tasks.length ? state : withTasks(state, tasks);
+  return { state: next, close, missing };
+}
+
+/** Results for `missing` ids: { id: "done" | "moved" }. Done ones are checked off; moved ones leave today. */
+export function resolveTodoistMissing(state, results) {
+  let next = state;
+  for (const [todoistId, status] of Object.entries(results)) {
+    const task = next.day.tasks.find((t) => t.todoistId === todoistId && !t.done);
+    if (!task) continue;
+    if (status === "done") next = toggleTask(next, task.id);
+    if (status === "moved") next = withTasks(next, next.day.tasks.filter((t) => t.id !== task.id));
+  }
+  return next;
+}
+
+/** Is this Todoist project already imported? */
+export function hasTodoistProject(state, todoistProjectId) {
+  return state.projects.some((p) => p.todoistId === todoistProjectId);
+}
+
+/**
+ * Import a Todoist project as a project (boss): its open tasks become steps, linked by id.
+ * `tasks` are [{ id, content, priority }]; at most the step limit are taken.
+ */
+export function importTodoistProject(state, { id: todoistProjectId, name }, tasks, id = newId()) {
+  if (!isTodoistId(todoistProjectId) || hasTodoistProject(state, todoistProjectId)) return state;
+  let next = addProject(state, String(name ?? ""), id);
+  if (next === state) return state;
+  next = updateProject(next, id, (p) => ({ ...p, todoistId: todoistProjectId }));
+  for (const t of tasks.filter((t) => isTodoistId(t.id)).slice(0, bosses.LIMITS.steps)) {
+    const text = String(t.content ?? "").replace(/\s+/g, " ").trim().slice(0, bosses.LIMITS.stepLength);
+    if (!text) continue;
+    next = updateProject(next, id, (p) => ({
+      ...p,
+      steps: [...p.steps, { id: newId(), text, done: false, priority: fromTodoistPriority(t.priority), todoistId: t.id }],
+    }));
+  }
+  return next;
+}
+
+/**
+ * Apply a Todoist project's active task ids to its imported project: linked steps Todoist no
+ * longer has open are done (that can defeat the boss). Returns ids done here but open there.
+ */
+export function mergeTodoistProject(state, projectId, activeIds) {
+  const project = findProject(state, projectId);
+  if (!project) return { state, close: [] };
+  const active = new Set(activeIds);
+  const close = project.steps.filter((st) => st.todoistId && st.done && active.has(st.todoistId)).map((st) => st.todoistId);
+  let next = state;
+  for (const st of project.steps) {
+    if (st.todoistId && !st.done && !active.has(st.todoistId)) next = setStepDone(next, projectId, st.id, true);
+  }
+  return { state: next, close };
 }

@@ -55,3 +55,11 @@
 .creature .xp-bar { flex: none; width: 100%; height: 6px; }
 .team { align-items: start; }
 .grow-row span { white-space: nowrap; }
+
+/* ---- Settings: Todoist ---- */
+.settings-section { margin-top: 40px; }
+.settings-section h2 { font-size: 1.1rem; }
+.todoist-connect label { display: block; font-weight: 600; margin-top: 8px; }
+.todoist-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.todoist-row input { flex: 1; min-width: 220px; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+.todoist-connect[hidden], .todoist-row[hidden] { display: none; }

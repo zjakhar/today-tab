@@ -2,6 +2,7 @@
 
 import * as logic from "./logic.js";
 import { startPage } from "./page-state.js";
+import * as todoist from "./todoist-api.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -55,3 +56,39 @@ function render() {
     next.append(link);
   }
 }
+
+// ---- Todoist: the token lives in chrome.storage.local (this computer only) ----
+
+async function showTodoist() {
+  const connected = Boolean(await todoist.getToken());
+  $("todoist-connect").hidden = connected;
+  $("todoist-connected").hidden = !connected;
+}
+
+$("todoist-connect").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const token = $("todoist-token").value.trim();
+  if (!token) return;
+  const message = $("todoist-message");
+  message.textContent = "Checking…";
+  try {
+    await todoist.verify(token);
+  } catch (err) {
+    message.textContent = err.message;
+    return;
+  }
+  await todoist.setToken(token);
+  $("todoist-token").value = "";
+  message.textContent = "Connected. Today's Todoist tasks will show on your next new tab.";
+  await showTodoist();
+  $("todoist-disconnect").focus();
+});
+
+$("todoist-disconnect").addEventListener("click", async () => {
+  await todoist.clearToken();
+  $("todoist-message").textContent = "Disconnected. Tasks already on your list stay.";
+  await showTodoist();
+  $("todoist-token").focus();
+});
+
+showTodoist();

@@ -97,6 +97,18 @@ test("the largest possible state fits sync's quotas, per item and in total", asy
   const team = Array.from({ length: M.TEAM_MAX - 2 }, (_, i) => ({ id: `c${i}`.padEnd(16, "x"), line: "spark", nickname: "M".repeat(M.NAME_MAX), bosses: big }));
   const eggs = Array.from({ length: 2 }, (_, i) => ({ id: `e${i}`.padEnd(16, "y"), line: "wisp", since: big }));
   state = { ...state, skin: "monster", monsters: { team, active: team[0].id, eggs } };
+  // Focus sessions and Todoist links at their longest: every task, step and project linked.
+  const tid = (s) => s.padEnd(24, "9");
+  state = {
+    ...state,
+    day: {
+      ...state.day,
+      tasks: state.day.tasks.map((task, i) => ({ ...task, todoistId: tid(`t${i}`) })),
+      focusSessions: Array.from({ length: 12 }, (_, i) => `f${i}`.padEnd(12, "z")),
+      todoistSkip: Array.from({ length: 20 }, (_, i) => tid(`k${i}`)),
+    },
+    projects: state.projects.map((p, n) => ({ ...p, todoistId: tid(`p${n}`), steps: p.steps.map((st, i) => ({ ...st, todoistId: tid(`s${n}_${i}`) })) })),
+  };
   assert.equal(L.isValidState(state), true);
   assert.equal(state.projects.length, B.LIMITS.projects);
   assert.ok(state.projects.every((p) => p.steps.length === B.LIMITS.steps));

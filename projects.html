@@ -28,6 +28,12 @@
                placeholder="New project, e.g. Launch my portfolio #learning">
         <button id="add-project" class="primary" type="submit">Add project</button>
       </form>
+      <form id="todoist-import" class="new-project todoist-import" hidden>
+        <label for="todoist-project">Import from Todoist</label>
+        <select id="todoist-project"></select>
+        <button type="submit">Import</button>
+      </form>
+      <p id="todoist-import-message" class="sheet-note" role="status"></p>
       <p id="project-limit" class="sheet-note" hidden></p>
 
       <section aria-labelledby="bosses-heading">

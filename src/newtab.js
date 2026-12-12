@@ -13,6 +13,7 @@ import { petArt, monsterArt } from "./creature-art.js";
 import * as monsters from "./monsters.js";
 import { themeFor, fill } from "./themes.js";
 import { initFocusTimer } from "./focus-timer.js";
+import { createTodoistSync } from "./todoist-sync.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
 
 const els = {
@@ -47,11 +48,39 @@ let focusMenuValue = null; // after picking an option, keep focus on it ("p:1", 
 let readOnly = false; // sync holds data from a newer version: show nothing, change nothing
 let focusTimer = null; // the focus row; refreshed after every render
 
-async function commit(next) {
+// Todoist: today's tasks come in; check-offs here go out. Errors show as a quiet footer link.
+const todoist = createTodoistSync({
+  getState: () => state,
+  apply: (next) => {
+    if (readOnly || next === state) return;
+    const before = state;
+    commit(next, { fromTodoist: true });
+    if (logic.totalXp(state) > logic.totalXp(before)) showSystemMessages(logic.systemMessages(before, state));
+  },
+  onError: showTodoistError,
+});
+
+function showTodoistError(e) {
+  const link = document.getElementById("todoist-status");
+  link.textContent = "Todoist: sync failed";
+  link.title = e?.message ?? "";
+  link.hidden = false;
+}
+
+function syncTodoist(options) {
+  if (readOnly) return;
+  document.getElementById("todoist-status").hidden = true;
+  todoist.sync(options);
+}
+
+/** fromTodoist: the change came from Todoist, so it isn't pushed back there. */
+async function commit(next, { fromTodoist = false } = {}) {
   if (readOnly || next === state) return;
+  const before = state;
   state = logic.settle(next); // what follows from this change: titles earned, eggs hatched
   render();
   focusTimer?.refresh();
+  if (before && !fromTodoist) todoist.pushChanges(before, state).catch(showTodoistError);
   await storage.save(state);
 }
 
@@ -617,11 +646,16 @@ async function init() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) storage.flush(); // write any batched save before the tab goes away
-    else if (!readOnly) checkDay();
+    else if (!readOnly) {
+      checkDay();
+      syncTodoist({ minGapMs: 60_000 });
+    }
   });
   window.addEventListener("pagehide", () => storage.flush()); // closed or reloaded
   setupCalendarMenu();
   setInterval(checkDay, 60_000);
+  syncTodoist();
+  setInterval(() => syncTodoist({ minGapMs: 60_000 }), 5 * 60_000);
 
   // Finished focus sessions (on this computer) earn bonus XP today, each once.
   if (!readOnly) {

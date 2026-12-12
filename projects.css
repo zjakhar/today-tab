@@ -111,3 +111,8 @@
 .as-progress .hp-bar::-webkit-progress-value { background: var(--accent); }
 .as-progress .boss.raging { border-color: var(--line); box-shadow: none; }
 .as-progress .rage-note { color: var(--muted); }
+
+.todoist-import { align-items: center; margin-top: 8px; }
+.todoist-import[hidden] { display: none; }
+.todoist-import label { color: var(--muted); white-space: nowrap; }
+.todoist-import select { flex: 1; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
