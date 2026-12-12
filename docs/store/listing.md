@@ -79,7 +79,7 @@ Certify: not sold to third parties; not used for unrelated purposes; not used fo
 
 1. Pay the one-time $5 developer registration fee and verify the account.
 2. Host `docs/privacy.html` (and `docs/index.html`) at a public URL, e.g. GitHub Pages from the `docs/` folder. Pages for a private repository needs a paid GitHub plan, or a public repository.
-3. Fill in the contact email in `docs/privacy.md` / `privacy.html`.
+3. ~~Fill in the contact email~~ Done: dailysafarext@gmail.com.
 4. The store gives the extension a new id. Calendar sign-in is tied to the development id, so after the first upload (it can stay unpublished):
    - Google: create an OAuth client of type "Chrome extension" for the store id, and put its client id in `manifest.json` (`oauth2.client_id`). The consent screen needs the `calendar.events.readonly` scope verified for public use.
    - Microsoft: add `https://<store-id>.chromiumapp.org/` as a redirect URI on the Outlook app registration.

@@ -194,9 +194,9 @@ Keep every install on the same version.
 permission justifications, data-use answers) is in [`docs/store/listing.md`](docs/store/listing.md),
 with the screenshots and demo video next to it. Still to do, by the account owner:
 
-1. Register as a Chrome Web Store developer (one-time $5 fee).
-2. Host `docs/` at a public URL (e.g. GitHub Pages) for the privacy policy and landing page, and add
-   a contact email to the policy.
+1. ~~Register as a Chrome Web Store developer (one-time $5 fee).~~ Done.
+2. ~~Host `docs/` publicly.~~ Done: GitHub Pages serves it at https://zjakhar.github.io/today-tab/
+   (privacy policy: https://zjakhar.github.io/today-tab/privacy.html). Contact: dailysafarext@gmail.com.
 3. After the first upload, register the store's extension ID with Google (a new Chrome Extension
    OAuth client) and Microsoft (another redirect URI), as described in the listing notes.
 

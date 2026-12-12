@@ -57,4 +57,4 @@ tab. It isn't transferred to anyone, used for advertising, or read by humans.
 ## Changes and contact
 
 If this policy changes, the new version will be posted here with a new date. Questions:
-**[contact email to add before publishing]**.
+[dailysafarext@gmail.com](mailto:dailysafarext@gmail.com).
