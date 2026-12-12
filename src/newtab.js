@@ -9,6 +9,9 @@ import { portrait } from "./portrait.js";
 import { showSystemMessages } from "./popups.js";
 import * as bosses from "./bosses.js";
 import { bossArt } from "./boss-art.js";
+import { petArt, monsterArt } from "./creature-art.js";
+import * as monsters from "./monsters.js";
+import { themeFor, fill } from "./themes.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
 
 const els = {
@@ -31,6 +34,7 @@ const els = {
   createHero: document.getElementById("create-hero"),
   bossFights: document.getElementById("boss-fights"),
   bossList: document.getElementById("boss-list"),
+  bossesHeading: document.getElementById("bosses-heading"),
 };
 
 let state;
@@ -43,7 +47,7 @@ let readOnly = false; // sync holds data from a newer version: show nothing, cha
 
 async function commit(next) {
   if (readOnly || next === state) return;
-  state = logic.unlockTitles(next); // titles earned by this change (no-op without a hero)
+  state = logic.settle(next); // what follows from this change: titles earned, eggs hatched
   render();
   await storage.save(state);
 }
@@ -291,7 +295,7 @@ function taskRow(task) {
   check.checked = task.done;
   check.setAttribute("aria-label", `Mark "${task.text}" done`);
   check.addEventListener("change", () => {
-    const next = logic.unlockTitles(logic.toggleTask(state, task.id));
+    const next = logic.settle(logic.toggleTask(state, task.id));
     // System messages: boss hits and defeats always; in Hero mode also encounters, XP, levels,
     // stats and titles. Without a hero, XP shows as the small note by the bar instead.
     showSystemMessages(logic.systemMessages(state, next, task.id));
@@ -332,8 +336,10 @@ function taskRow(task) {
   if (project) {
     const mark = document.createElement("span");
     mark.className = "step-mark";
-    mark.textContent = "⚔";
-    mark.title = `A step of "${project.name}": finishing it hits the boss`;
+    const bossy = themeFor(state).art;
+    mark.textContent = bossy ? "⚔" : "◆";
+    mark.classList.toggle("bossy", bossy);
+    mark.title = bossy ? `A step of "${project.name}": finishing it hits the boss` : `A step of "${project.name}"`;
     mark.setAttribute("aria-label", `Step of ${project.name}`);
     mark.setAttribute("role", "img");
     parts.push(mark);
@@ -428,16 +434,24 @@ function render() {
   els.streak.classList.toggle("active", days > 0);
 }
 
-/** Active bosses, compact: art, name, HP. Hidden until the first project. */
+/**
+ * Active projects, compact, in the current skin's style: bosses with HP (Hero, Monster), or plain
+ * progress toward done (Plain, Pet). Hidden until the first project.
+ */
 function renderBosses() {
   const { projects } = state;
+  const theme = themeFor(state);
   els.bossFights.hidden = projects.length === 0;
+  els.bossesHeading.textContent = theme.section;
+  els.bossFights.classList.toggle("as-progress", theme.meter === "progress");
   els.bossList.replaceChildren(
     ...projects.map((p) => {
       const hp = bosses.bossHp(p);
-      const raging = bosses.isRaging(p, state.day.date);
+      const stale = bosses.isRaging(p, state.day.date);
+      const days = bosses.daysBetween(p.touchedOn, state.day.date);
+      const done = p.steps.filter((st) => st.done).length;
       const li = document.createElement("li");
-      li.className = "boss-line" + (raging ? " raging" : "");
+      li.className = "boss-line" + (stale ? " raging" : "");
       const name = document.createElement("a");
       name.href = "projects.html";
       name.className = "boss-line-name";
@@ -445,29 +459,72 @@ function renderBosses() {
       const bar = document.createElement("progress");
       bar.className = "hp-bar";
       bar.max = Math.max(hp.max, 1);
-      bar.value = hp.current;
-      bar.setAttribute("aria-label", `${p.name}: ${hp.current} of ${hp.max} HP left${raging ? ", restless" : ""}`);
       const text = document.createElement("span");
       text.className = "hp-text";
-      text.textContent = raging ? `${hp.current} HP · restless` : `${hp.current} HP`;
-      li.append(bossArt(p.bossType, { size: 30, raging }), name, bar, text);
+      const staleNote = stale ? ` · ${fill(theme.staleShort, { days })}` : "";
+      if (theme.meter === "hp") {
+        bar.value = hp.current;
+        bar.setAttribute("aria-label", `${p.name}: ${hp.current} of ${hp.max} HP left${stale ? ", restless" : ""}`);
+        text.textContent = `${hp.current} HP${staleNote}`;
+      } else {
+        bar.value = hp.max - hp.current; // how far along, weighted by how hard each step is
+        bar.setAttribute("aria-label", `${p.name}: ${done} of ${p.steps.length} steps done${stale ? `, untouched for ${days} days` : ""}`);
+        text.textContent = `${done}/${p.steps.length} steps${staleNote}`;
+      }
+      const parts = theme.art ? [bossArt(p.bossType, { size: 30, raging: stale })] : [];
+      li.append(...parts, name, bar, text);
       return li;
     })
   );
 }
 
+// The companion next to the XP bar, by skin. Without one yet, a link to make one.
+const COMPANIONS = {
+  plain: { link: "Choose a mode", href: "settings.html" },
+  hero: {
+    link: "Create your hero", href: "hero.html", title: "Open your character sheet",
+    get: (s) => s.hero && { art: portrait(s.hero, 32), name: s.hero.name },
+  },
+  pet: {
+    link: "Adopt your pet", href: "pet.html", title: "Visit your pet",
+    get: (s) => {
+      if (!s.pet) return null;
+      const status = logic.petStatus(s);
+      return { art: petArt(s.pet, status, 32), name: s.pet.name, label: `${s.pet.name}, ${status.mood}` };
+    },
+  },
+  monster: {
+    link: "Choose your first creature", href: "monsters.html", title: "See your team",
+    get: (s) => {
+      const c = s.monsters?.team.find((x) => x.id === s.monsters.active);
+      return c && { art: monsterArt(c, 32), name: monsters.displayName(c) };
+    },
+  },
+};
+
+function renderCompanion() {
+  const kind = COMPANIONS[state.skin] ?? COMPANIONS.plain;
+  const found = kind.get?.(state);
+  els.heroBadge.hidden = !found;
+  els.createHero.hidden = Boolean(found);
+  els.createHero.textContent = kind.link;
+  els.createHero.href = kind.href;
+  if (found) {
+    const name = document.createElement("span");
+    name.className = "hero-name";
+    name.textContent = found.name;
+    els.heroBadge.replaceChildren(found.art, name);
+    els.heroBadge.href = kind.href;
+    els.heroBadge.title = kind.title;
+    if (found.label) els.heroBadge.setAttribute("aria-label", found.label);
+    else els.heroBadge.removeAttribute("aria-label");
+  }
+}
+
 function renderLevel() {
   const info = xp.levelInfo(logic.totalXp(state));
   els.level.hidden = false;
-  els.createHero.hidden = Boolean(state.hero);
-  els.heroBadge.hidden = !state.hero;
-  if (state.hero) {
-    const name = document.createElement("span");
-    name.className = "hero-name";
-    name.textContent = state.hero.name;
-    els.heroBadge.replaceChildren(portrait(state.hero, 32), name);
-    els.heroBadge.title = "Open your character sheet";
-  }
+  renderCompanion();
   els.levelNumber.textContent = info.level;
   els.xpBar.max = info.xpForNext;
   els.xpBar.value = info.xpIntoLevel;

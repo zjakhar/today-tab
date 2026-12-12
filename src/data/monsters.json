@@ -1,0 +1,13 @@
+{
+  "teamMax": 6,
+  "eggTasks": 5,
+  "evolveAtBosses": [1, 3],
+  "lines": [
+    { "id": "spark", "starter": true, "color": "#e3b23c", "shape": "eared", "stat": "INT", "names": ["Zipkit", "Voltlynx", "Stormane"] },
+    { "id": "stone", "starter": true, "color": "#8c7b6b", "shape": "round", "stat": "VIT", "names": ["Pebbit", "Boulderoo", "Cragmaw"] },
+    { "id": "sprout", "starter": true, "color": "#6fae5f", "shape": "leafy", "stat": "WIS", "names": ["Sproutle", "Thornback", "Grovehorn"] },
+    { "id": "tide", "starter": false, "color": "#4f8fc9", "shape": "finned", "stat": "CHA", "names": ["Puddlepup", "Ripplefin", "Tidewarden"] },
+    { "id": "ember", "starter": false, "color": "#d9603b", "shape": "eared", "stat": "STR", "names": ["Emberling", "Cindertail", "Pyreclaw"] },
+    { "id": "wisp", "starter": false, "color": "#8f7fd1", "shape": "winged", "stat": "WIS", "names": ["Wispette", "Gloomoth", "Nyxwing"] }
+  ]
+}

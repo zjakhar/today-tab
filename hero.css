@@ -1,6 +1,8 @@
 /* Character sheet and hero form (hero.html). Builds on newtab.css's colors and base styles. */
 
 main.hero-page { width: min(760px, 100% - 48px); }
+/* Sub-pages start at the top; only the new tab is centred in the window. */
+body:has(main.hero-page) { place-items: start center; }
 
 .back-link {
   display: inline-block;
@@ -176,3 +178,4 @@ main.hero-page { width: min(760px, 100% - 48px); }
   .form-layout, .sheet-grid { grid-template-columns: 1fr; }
   .form-preview { position: static; order: -1; }
 }
+.hero-page .form-intro a, .hero-page .sheet-note a { color: var(--accent); }

@@ -48,7 +48,7 @@ test.describe("XP and levels", () => {
     await expect
       .poll(async () => (await readStorage(page, "sync")).todayTab)
       .toMatchObject({
-        version: 5,
+        version: 6,
         day: { date: TODAY, tasks: [{ text: "Carry me" }] },
         game: { xp: 20, byCategory: { learning: 20 }, bankedDate: "2026-12-11" },
       });

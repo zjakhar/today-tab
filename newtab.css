@@ -466,10 +466,17 @@ h1:has(+ .level:not([hidden])) { margin-bottom: 14px; }
 }
 .boss-line .hp-bar::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
 .boss-line .hp-bar::-webkit-progress-value { background: linear-gradient(90deg, #c4532f, #e0452f); border-radius: 999px; }
-.boss-line .hp-text { flex: none; width: 120px; color: var(--muted); font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.boss-line .hp-text { flex: none; min-width: 120px; color: var(--muted); font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .boss-line.raging .hp-text { color: #c4532f; }
-.step-mark { flex: none; color: #c4532f; font-size: 0.9rem; }
+/* Plain and Pet mode: ordinary progress, in the accent color, filling up rather than draining. */
+.as-progress .boss-line .hp-bar::-webkit-progress-value { background: var(--accent); }
+.as-progress .boss-line.raging .hp-text { color: var(--muted); }
+.as-progress .boss-line { padding: 8px 0; }
+.step-mark { flex: none; color: var(--muted); font-size: 0.75rem; }
+.step-mark.bossy { color: #c4532f; font-size: 0.9rem; }
+.footer-links { display: flex; gap: 16px; }
 .footer-link { color: var(--muted); text-decoration: none; }
+.hero-badge .creature-art { border-radius: 50%; background: var(--accent-soft); }
 .footer-link:hover { color: var(--accent); }
 .system-msg.system-hit { color: #ffc2b3; border-color: #e0452f; box-shadow: 0 0 18px rgb(224 69 47 / 0.35); }
 .system-msg.system-defeat,

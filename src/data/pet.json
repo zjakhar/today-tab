@@ -1,0 +1,23 @@
+{
+  "nameMax": 20,
+  "species": [
+    { "id": "mossling", "name": "Mossling", "shape": "round", "blurb": "A soft, mossy puffball that loves routine." },
+    { "id": "emberkit", "name": "Emberkit", "shape": "eared", "blurb": "A warm little fox-ish spark with big ears." },
+    { "id": "driftle", "name": "Driftle", "shape": "cloud", "blurb": "A sleepy cloud creature that floats along." }
+  ],
+  "colors": ["#7fb069", "#e07a5f", "#81a4cd", "#f2cc8f", "#b388c9", "#9a9a9a"],
+  "stages": [
+    { "id": "egg", "name": "Egg", "minLevel": 1, "scale": 0.55 },
+    { "id": "baby", "name": "Baby", "minLevel": 2, "scale": 0.62 },
+    { "id": "young", "name": "Young", "minLevel": 5, "scale": 0.75 },
+    { "id": "adult", "name": "Adult", "minLevel": 10, "scale": 0.88 },
+    { "id": "elder", "name": "Elder", "minLevel": 20, "scale": 1 }
+  ],
+  "moods": [
+    { "id": "happy", "name": "Happy", "text": "is thrilled. You're on a roll!" },
+    { "id": "content", "name": "Content", "text": "is doing fine." },
+    { "id": "curious", "name": "Curious", "text": "is waiting to see what you'll do today." },
+    { "id": "sleepy", "name": "Sleepy", "text": "dozed off. Finish today's Top 3 to wake it up." },
+    { "id": "sad", "name": "Missing you", "text": "misses you, and will perk right up when you're back." }
+  ]
+}

@@ -106,3 +106,8 @@
   .boss-head { flex-wrap: wrap; }
   .step { flex-wrap: wrap; }
 }
+
+/* Plain and Pet mode: progress fills up in the accent color; no boss styling. */
+.as-progress .hp-bar::-webkit-progress-value { background: var(--accent); }
+.as-progress .boss.raging { border-color: var(--line); box-shadow: none; }
+.as-progress .rage-note { color: var(--muted); }

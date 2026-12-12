@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your team · Today</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="skins.css">
+  <script type="module" src="src/monsters-page.js"></script>
+</head>
+<body>
+  <main class="hero-page">
+    <a class="back-link" href="newtab.html">← Back to today</a>
+
+    <p id="update-notice" class="update-notice" role="alert" hidden>
+      Your data was saved by a newer version of Today Tab on another computer. Update or reload this
+      extension at <code>chrome://extensions</code> to see it. Nothing will be changed until then.
+    </p>
+
+    <section id="starter" hidden aria-labelledby="starter-heading">
+      <h1 id="starter-heading">Choose your first creature</h1>
+      <p class="form-intro">
+        It evolves as you beat bosses on the <a href="projects.html">Projects</a> page. Bosses
+        sometimes drop eggs, which hatch after you finish a few more tasks.
+      </p>
+      <div id="starter-options" class="starter-options"></div>
+    </section>
+
+    <section id="team-view" hidden aria-labelledby="team-heading">
+      <h1 id="team-heading">Your team</h1>
+      <p class="form-intro">The active creature gets the credit when a boss falls, and evolves after 1 and 3 bosses.</p>
+      <ul id="team" class="team"></ul>
+      <h2 id="eggs-heading">Eggs</h2>
+      <p id="no-eggs" class="sheet-note">No eggs right now. Defeat bosses to find some.</p>
+      <ul id="eggs" class="team"></ul>
+    </section>
+  </main>
+</body>
+</html>

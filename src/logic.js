@@ -5,13 +5,19 @@ import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };
 import * as xp from "./xp.js";
 import * as hero from "./hero.js";
 import * as bosses from "./bosses.js";
+import * as pet from "./pet.js";
+import * as monsters from "./monsters.js";
+import { themeFor, fill } from "./themes.js";
 
 // v2: every task has a priority (1–4, 4 = none) and a category (an id from task-options.json, or null).
 // v3: a "game" object holds banked XP (see xp.js). Today's XP isn't stored; it comes from today's tasks.
 // v4: game.tasksDone counts finished tasks; "hero" is null until a hero is created (Hero mode).
 // v5: "projects" (bosses, each with steps) and "trophies" (defeated bosses); game.bossesDefeated,
 // game.loot (items won from bosses); hero.equipped (loot worn, by slot). Tasks may carry a stepRef.
-export const STATE_VERSION = 5;
+// v6: "skin" picks how progress is shown (plain, hero, pet, monster); "pet" and "monsters" hold
+// those companions. Switching skins never loses anything: each keeps its own data.
+export const STATE_VERSION = 6;
+export const SKINS = ["plain", "hero", "pet", "monster"];
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
 const MAX_HISTORY_DAYS = 400;
@@ -77,6 +83,9 @@ export function createState(today = dateKey()) {
     hero: null,
     projects: [],
     trophies: [],
+    skin: "plain",
+    pet: null,
+    monsters: null,
   };
 }
 
@@ -104,6 +113,8 @@ const MIGRATIONS = {
     projects: [],
     trophies: [],
   }),
+  // v5 → v6: whoever had a hero keeps Hero mode; everyone else starts plain.
+  5: (state) => ({ ...state, version: 6, skin: state.hero ? "hero" : "plain", pet: null, monsters: null }),
 };
 
 /**
@@ -169,7 +180,10 @@ export function isValidState(state) {
     new Set(state.projects.map((p) => p.id)).size === state.projects.length &&
     Array.isArray(state.trophies) &&
     state.trophies.length <= bosses.LIMITS.trophies &&
-    state.trophies.every(isValidTrophy)
+    state.trophies.every(isValidTrophy) &&
+    SKINS.includes(state.skin) &&
+    (state.pet === null || pet.isValidPet(state.pet)) &&
+    (state.monsters === null || monsters.isValidMonsters(state.monsters))
   );
 }
 
@@ -400,7 +414,9 @@ export function saveHero(state, fields) {
   const titles = state.hero?.titles ?? [];
   const activeTitle = state.hero?.activeTitle ?? null;
   const equipped = state.hero?.equipped ?? {};
-  return unlockTitles({ ...state, hero: { ...made, titles, activeTitle, equipped } });
+  // Creating a hero switches to Hero mode; editing one later doesn't change the skin.
+  const skin = state.hero ? state.skin : "hero";
+  return unlockTitles({ ...state, skin, hero: { ...made, titles, activeTitle, equipped } });
 }
 
 /** Show a title under the hero's name (null for none). Only earned titles can be shown. */
@@ -570,6 +586,7 @@ export function resolveDefeats(state) {
   const beaten = state.projects.filter(bosses.isDefeated);
   if (!beaten.length) return state;
   let { game } = state;
+  let creatures = state.monsters;
   const trophies = [...state.trophies];
   for (const p of beaten) {
     const { max } = bosses.bossHp(p);
@@ -585,6 +602,7 @@ export function resolveDefeats(state) {
       loot: loot ? [...game.loot, loot] : game.loot,
     };
     trophies.push({ name: p.name, bossType: p.bossType, defeatedOn: state.day.date, hp: max });
+    creatures = monsters.onBossDefeated(creatures, p.id, tasksDone(state));
   }
   const ids = new Set(beaten.map((p) => p.id));
   const next = {
@@ -592,6 +610,7 @@ export function resolveDefeats(state) {
     game,
     projects: state.projects.filter((p) => !ids.has(p.id)),
     trophies: trophies.slice(-bosses.LIMITS.trophies),
+    monsters: creatures,
   };
   return unlinkTasks(next, (ref) => ids.has(ref.split(":")[0]));
 }
@@ -638,15 +657,112 @@ export function systemMessages(before, after, taskId = null) {
   const out = [];
   const task = taskId && after.day.tasks.find((t) => t.id === taskId);
   const checked = task?.done && !before.day.tasks.find((t) => t.id === taskId)?.done;
-  const heroMode = Boolean(after.hero);
+  const heroMode = after.skin === "hero" && Boolean(after.hero);
   const wasStep = Boolean(before.day.tasks.find((t) => t.id === taskId)?.stepRef);
 
   if (heroMode && checked && !wasStep) out.push({ type: "encounter", text: `${bosses.encounterFor(task.id)} defeated` });
+  // Project news, in the words of the current skin (bosses, adventures, battles or plain projects).
+  const theme = themeFor(after);
   for (const e of bossEvents(before, after)) {
-    if (e.type === "hit") out.push({ type: "hit", text: `${e.project.name} takes ${e.damage} damage · HP ${e.hp.current}/${e.hp.max}` });
-    if (e.type === "defeat") out.push({ type: "defeat", text: `Boss defeated: ${e.trophy.name} · +${e.xp} XP` });
-    if (e.type === "loot") out.push({ type: "loot", text: `Loot: ${e.item.name}` });
+    if (e.type === "hit") {
+      const done = e.project.steps.filter((st) => st.done).length;
+      const vars = { name: e.project.name, damage: e.damage, current: e.hp.current, max: e.hp.max, done, total: e.project.steps.length };
+      out.push({ type: "hit", text: fill(theme.hit, vars) });
+    }
+    if (e.type === "defeat") out.push({ type: "defeat", text: fill(theme.defeat, { name: e.trophy.name, xp: e.xp }) });
+    if (e.type === "loot" && theme.lootMessages) out.push({ type: "loot", text: `Loot: ${e.item.name}` });
   }
   if (heroMode) out.push(...hero.progressEvents(heroProgress(before), heroProgress(after)));
+  if (after.skin === "pet" && after.pet) out.push(...petEvents(before, after));
+  if (after.skin === "monster" && after.monsters) out.push(...monsterEvents(before, after));
   return out;
+}
+
+function levelOf(state) {
+  return xp.levelInfo(totalXp(state)).level;
+}
+
+function petEvents(before, after) {
+  const out = [];
+  const [was, now] = [levelOf(before), levelOf(after)];
+  if (now > was) out.push({ type: "level", text: `Level Up! You are now Level ${now}` });
+  const [s0, s1] = [pet.stageFor(was), pet.stageFor(now)];
+  if (s1.minLevel > s0.minLevel) {
+    const what = s0.id === "egg" ? `${after.pet.name} hatched!` : `${after.pet.name} grew into a ${s1.name} ${pet.speciesInfo(after.pet.species).name}!`;
+    out.push({ type: "title", text: what });
+  }
+  return out;
+}
+
+function monsterEvents(before, after) {
+  const out = [];
+  const [was, now] = [levelOf(before), levelOf(after)];
+  if (now > was) out.push({ type: "level", text: `Level Up! You are now Level ${now}` });
+  const old = before.monsters ?? { team: [], eggs: [] };
+  for (const c of after.monsters.team) {
+    const prev = old.team.find((o) => o.id === c.id);
+    if (!prev) {
+      if (old.eggs.some((e) => e.id.slice(1) === c.id.slice(1))) out.push({ type: "title", text: `Egg hatched: ${monsters.speciesName(c)}!` });
+    } else if (monsters.stageOf(c) > monsters.stageOf(prev)) {
+      out.push({ type: "title", text: `${monsters.displayName(prev)} evolved into ${monsters.speciesName(c)}!` });
+    }
+  }
+  for (const e of after.monsters.eggs) {
+    if (!old.eggs.some((o) => o.id === e.id)) out.push({ type: "loot", text: "Found a creature egg!" });
+  }
+  return out;
+}
+
+// ---- v4: skins (Pet and Monster mode; the rules are in pet.js and monsters.js) ----
+
+/** Everything that follows automatically from a change: titles earned, eggs hatched. */
+export function settle(state) {
+  let next = unlockTitles(state);
+  const hatched = monsters.hatchEggs(next.monsters, tasksDone(next));
+  if (hatched !== next.monsters) next = { ...next, monsters: hatched };
+  return next;
+}
+
+export function setSkin(state, skin) {
+  if (!SKINS.includes(skin) || state.skin === skin) return state;
+  return { ...state, skin };
+}
+
+/** Adopt or edit the pet. Invalid input: unchanged. */
+export function savePet(state, fields) {
+  const made = pet.createPet(fields);
+  return made ? { ...state, pet: made } : state;
+}
+
+/** Pet mode: stage from level, mood from recent days. */
+export function petStatus(state) {
+  const today = state.day.date;
+  const last = state.completedDays.at(-1);
+  const daysSinceTop3 = last ? bosses.daysBetween(last, today) : null;
+  const level = levelOf(state);
+  return {
+    level,
+    stage: pet.stageFor(level),
+    mood: pet.moodFor({ daysSinceTop3, streak: streak(state, today) }),
+  };
+}
+
+/** Monster mode: pick a starter. Only once. */
+export function startMonsters(state, line, id = newId()) {
+  if (state.monsters) return state;
+  const made = monsters.createTeam(line, id);
+  return made ? { ...state, monsters: made } : state;
+}
+
+export function setActiveCreature(state, id) {
+  const m = state.monsters;
+  if (!m || m.active === id || !m.team.some((c) => c.id === id)) return state;
+  return { ...state, monsters: { ...m, active: id } };
+}
+
+export function renameCreature(state, id, nickname) {
+  const m = state.monsters;
+  const name = nickname.trim().slice(0, monsters.NAME_MAX);
+  if (!m || !m.team.some((c) => c.id === id && c.nickname !== name)) return state;
+  return { ...state, monsters: { ...m, team: m.team.map((c) => (c.id === id ? { ...c, nickname: name } : c)) } };
 }

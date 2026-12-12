@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Today</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="skins.css">
+  <script type="module" src="src/settings-page.js"></script>
+</head>
+<body>
+  <main class="hero-page">
+    <a class="back-link" href="newtab.html">← Back to today</a>
+
+    <p id="update-notice" class="update-notice" role="alert" hidden>
+      Your data was saved by a newer version of Today Tab on another computer. Update or reload this
+      extension at <code>chrome://extensions</code> to see it. Nothing will be changed until then.
+    </p>
+
+    <div id="settings-content">
+      <h1>Settings</h1>
+      <form id="skin-form" class="field" aria-describedby="skin-help">
+        <fieldset class="field">
+          <legend class="field-label">Mode</legend>
+          <p id="skin-help" class="form-intro">
+            One set of progress (XP, levels, streaks, bosses), shown your way. Switch any time:
+            nothing is lost, and each mode keeps its own companion.
+          </p>
+          <div id="skin-options" class="skin-options"></div>
+        </fieldset>
+      </form>
+      <p id="skin-next" class="skin-next" hidden></p>
+    </div>
+  </main>
+</body>
+</html>

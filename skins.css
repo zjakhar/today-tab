@@ -1,0 +1,57 @@
+/* Settings, Pet and Monster pages. Builds on newtab.css and hero.css. */
+
+.skin-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.skin-option { display: block; }
+.skin-next { margin-top: 8px; }
+.skin-link { color: var(--accent); font-weight: 600; text-decoration: none; }
+.skin-link:hover { text-decoration: underline; }
+
+.creature-art { display: block; }
+
+/* Pet */
+.pet-view { display: flex; gap: 28px; align-items: center; margin-bottom: 28px; }
+.pet-stage { position: relative; border-radius: 20px; background: var(--accent-soft); padding: 8px; }
+.pet-info h1 { margin: 0 0 4px; }
+.pet-sub { margin: 0 0 10px; color: var(--muted); font-size: 1.05rem; }
+.pet-mood { margin: 0 0 14px; }
+.pet-mood strong { color: var(--accent); }
+.grow-row { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.9rem; }
+.grow-row .xp-bar { flex: 0 1 220px; }
+
+/* Monsters */
+.team { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; list-style: none; margin: 0 0 32px; padding: 0; }
+.creature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+}
+.creature.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.creature-name { margin: 0; font-size: 1.05rem; }
+.creature-sub { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.creature-nick {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.active-badge { color: var(--accent); font-weight: 600; font-size: 0.85rem; }
+.hero-page .creature button { padding: 4px 12px; font-size: 0.85rem; }
+.egg .creature-sub { font-variant-numeric: tabular-nums; }
+.starter-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.starter-options .class-card { align-items: center; text-align: center; }
+
+/* Fixes: in a column card the bar's flex size would set its height, not its width. */
+.creature .xp-bar { flex: none; width: 100%; height: 6px; }
+.team { align-items: start; }
+.grow-row span { white-space: nowrap; }

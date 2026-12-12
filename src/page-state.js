@@ -16,7 +16,7 @@ export function startPage({ render, isBusy = () => false, onReadOnly = () => {} 
     readOnly: false,
     async commit(next) {
       if (page.readOnly || next === page.state) return;
-      page.state = logic.unlockTitles(next);
+      page.state = logic.settle(next);
       render();
       await storage.save(page.state);
     },

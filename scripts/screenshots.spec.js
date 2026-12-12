@@ -186,3 +186,50 @@ test("projects page", async () => {
     await context.close();
   }
 });
+
+test("pet and monster pages", async () => {
+  const pet = savedState({ game: { xp: 700 }, completedDays: ["2026-12-10", "2026-12-11"], skin: "pet",
+    pet: { name: "Mochi", species: "emberkit", color: "#e07a5f" } });
+  let { context, page } = await open({ data: pet });
+  await page.goto(`chrome-extension://${EXTENSION_ID}/pet.html`);
+  await page.locator("#pet-view").waitFor();
+  await page.screenshot({ path: `${OUT}/pet.png`, fullPage: true, animations: "disabled" });
+  await context.close();
+
+  const team = savedState({ game: { tasksDone: 12 }, skin: "monster", monsters: {
+    team: [
+      { id: "c1", line: "spark", nickname: "Bolt", bosses: 3 },
+      { id: "c2", line: "sprout", nickname: "", bosses: 1 },
+      { id: "c3", line: "tide", nickname: "", bosses: 0 },
+      { id: "c4", line: "wisp", nickname: "", bosses: 0 },
+    ],
+    active: "c1",
+    eggs: [{ id: "e9", line: "ember", since: 10 }],
+  } });
+  ({ context, page } = await open({ data: team, colorScheme: "dark" }));
+  await page.goto(`chrome-extension://${EXTENSION_ID}/monsters.html`);
+  await page.locator("#team-view").waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: `${OUT}/monsters-dark.png`, fullPage: true, animations: "disabled" });
+  await context.close();
+
+  ({ context, page } = await open({ data: savedState() }));
+  await page.goto(`chrome-extension://${EXTENSION_ID}/monsters.html`);
+  await page.locator("#starter").waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: `${OUT}/monster-starters.png`, fullPage: true, animations: "disabled" });
+  await context.close();
+});
+
+test("plain mode with projects", async () => {
+  const data = savedState({
+    tasks: [{ text: "Sort boxes", stepRef: "garage:s0", priority: 2 }, "Stretch", "Call the bank"],
+    projects: [
+      { id: "site", name: "Launch my portfolio site", category: "learning", steps: [{ text: "Pick a domain", done: true, priority: 2 }, { text: "Design cards", priority: 1 }, "Deploy"] },
+      { id: "garage", name: "Clear out the garage", touchedOn: "2026-12-08", steps: [{ text: "Sort boxes", priority: 2 }, "Donate bikes"] },
+    ],
+  });
+  const { context, page } = await open({ data });
+  await page.screenshot({ path: `${OUT}/plain-projects.png`, fullPage: true, animations: "disabled" });
+  await context.close();
+});

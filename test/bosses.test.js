@@ -180,7 +180,8 @@ test("v4 data migrates to v5: no projects, trophies or loot yet", () => {
     hero: { name: "Ash", classId: "bard", look: { skin: "#d19f7a", hair: "bun", hairColor: "#2b2220" }, titles: ["first-step"], activeTitle: null },
   };
   const v5 = L.migrate(v4, DAY);
-  assert.equal(v5.version, 5);
+  assert.equal(v5.version, L.STATE_VERSION);
+  assert.equal(v5.skin, "hero"); // had a hero
   assert.deepEqual([v5.projects, v5.trophies, v5.game.loot, v5.game.bossesDefeated, v5.hero.equipped], [[], [], [], 0, {}]);
   assert.deepEqual(v5.hero.titles, ["first-step"]);
 });
@@ -203,12 +204,18 @@ test("systemMessages: a plain task is an encounter; a linked step hits its boss"
   ]);
 });
 
-test("systemMessages: defeating a boss announces the reward and loot; without a hero only boss news shows", () => {
+test("systemMessages speak the skin's language: plain projects, bosses with loot, adventures, battles", () => {
   const s = L.setStepDone(withProject([1, 4]), "p", "s0", true);
-  const after = L.setStepDone(s, "p", "s1", true);
-  const item = B.lootInfo(after.game.loot[0]);
-  assert.deepEqual(L.systemMessages(s, after).map((m) => m.text), [
-    "Boss defeated: Launch site · +85 XP", `Loot: ${item.name}`,
-  ]);
+  const finish = (state) => L.systemMessages(state, L.setStepDone(state, "p", "s1", true)).map((m) => m.text);
+  assert.deepEqual(finish(s), ["Project complete: Launch site · +85 XP"]); // plain: no loot message
+  const item = B.lootInfo(L.setStepDone(s, "p", "s1", true).game.loot[0]);
+  assert.deepEqual(finish(L.setSkin(s, "hero")), ["Boss defeated: Launch site · +85 XP", `Loot: ${item.name}`]);
+  assert.deepEqual(finish(L.setSkin(s, "pet")), ["Adventure complete: Launch site · +85 XP"]);
+  assert.deepEqual(finish(L.setSkin(s, "monster")), ["Battle won: Launch site · +85 XP"]);
+
+  const fresh = withProject([1, 4]);
+  const hit = L.setStepDone(fresh, "p", "s0", true);
+  assert.deepEqual(L.systemMessages(fresh, hit).map((m) => m.text), ["Launch site: 1 of 2 steps done"]);
+  assert.deepEqual(L.systemMessages(L.setSkin(fresh, "hero"), L.setSkin(hit, "hero")).map((m) => m.text), ["Launch site takes 30 damage · HP 5/35"]);
   assert.deepEqual(L.systemMessages(s, s), []);
 });

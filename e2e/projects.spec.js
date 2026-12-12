@@ -1,4 +1,4 @@
-import { test, expect, openNewTab, savedState, taskRow, taskTexts, readStorage, NEWTAB_URL, TODAY, EXTENSION_ID } from "./fixtures.js";
+import { test, expect, openNewTab, savedState, taskRow, taskTexts, readStorage, launchWithExtension, NEWTAB_URL, TODAY, EXTENSION_ID } from "./fixtures.js";
 
 const PROJECTS_URL = `chrome-extension://${EXTENSION_ID}/projects.html`;
 const boss = (page, name) => page.locator(".boss", { has: page.getByRole("heading", { name }) });
@@ -12,7 +12,7 @@ test.describe("projects as bosses", () => {
     await expect(page.locator("#no-projects")).toBeVisible();
 
     await page.getByLabel("New project").fill("Launch my portfolio #learning");
-    await page.getByRole("button", { name: "Add boss" }).click();
+    await page.getByRole("button", { name: "Add project" }).click(); // plain mode: no bosses
     const card = boss(page, "Launch my portfolio");
     await expect(card).toBeVisible();
     await expect(card.getByLabel("Category for Launch my portfolio")).toHaveValue("learning");
@@ -25,10 +25,11 @@ test.describe("projects as bosses", () => {
     await stepInput.press("Enter");
 
     await expect(card.locator(".step-text")).toHaveText(["Write the about page", "Pick a domain"]);
-    await expect(card.locator(".hp-text")).toHaveText("35 / 35");
+    await expect(card.locator(".hp-text")).toHaveText("0 of 2 steps");
+    await expect(card.locator(".boss-art")).toHaveCount(0);
 
     await page.reload();
-    await expect(boss(page, "Launch my portfolio").locator(".hp-text")).toHaveText("35 / 35");
+    await expect(boss(page, "Launch my portfolio").locator(".hp-text")).toHaveText("0 of 2 steps");
     const sync = await readStorage(page, "sync");
     const items = Object.keys(sync).filter((k) => k.startsWith("todayTabP:"));
     expect(items).toHaveLength(1);
@@ -79,24 +80,25 @@ test.describe("projects as bosses", () => {
     await expect(row.locator(".step-mark")).toBeVisible();
     await expect(row.locator(".pill")).toHaveText(["P1", "Money & planning"]);
 
-    // The new tab shows the boss with its HP.
-    await expect(page.locator(".boss-line .hp-text")).toHaveText("35 HP");
+    // Plain mode: the new tab lists it under Projects, with ordinary progress.
+    await expect(page.locator("#bosses-heading")).toHaveText("Projects");
+    await expect(page.locator(".boss-line .hp-text")).toHaveText("0/2 steps");
     await row.getByRole("checkbox").check();
-    await expect(page.locator(".system-hit")).toHaveText("[Do taxes takes 30 damage · HP 5/35]");
-    await expect(page.locator(".boss-line .hp-text")).toHaveText("5 HP");
+    await expect(page.locator(".system-hit")).toHaveText("[Do taxes: 1 of 2 steps done]");
+    await expect(page.locator(".boss-line .hp-text")).toHaveText("1/2 steps");
     await expect(page.locator("#xp-text")).toHaveText("30 / 100 XP"); // task XP as well
 
     await page.goto(PROJECTS_URL);
     await expect(boss(page, "Do taxes").getByRole("checkbox", { name: /Gather receipts/ })).toBeChecked();
   });
 
-  test("a boss untouched for 3 days is restless", async ({ page }) => {
+  test("a project untouched for 3 days gets a nudge (restless, in Hero mode)", async ({ page }) => {
     await openNewTab(page, savedState({
       projects: [{ id: "garage", name: "Clean garage", touchedOn: "2026-12-08", createdOn: "2026-12-01", steps: ["Sort boxes"] }],
     }));
-    await expect(page.locator(".boss-line.raging .hp-text")).toHaveText("5 HP · restless");
+    await expect(page.locator(".boss-line.raging .hp-text")).toHaveText("0/1 steps · untouched 4d");
     await page.goto(PROJECTS_URL);
-    await expect(boss(page, "Clean garage").locator(".rage-note")).toHaveText(/untouched for 4 days/);
+    await expect(boss(page, "Clean garage").locator(".rage-note")).toHaveText(/untouched for 4 days/i);
   });
 
   test("deleting a project asks first, and keeps its steps on today as plain tasks", async ({ page }) => {
@@ -131,11 +133,40 @@ test.describe("projects as bosses", () => {
     await expect.poll(async () => (await readStorage(page, "sync")).todayTab.hero.equipped).toEqual({ head: "gilded-crown" });
   });
 
-  test("v4 data upgrades to v5 with no projects", async ({ page }) => {
+  test("v4 data upgrades with no projects", async ({ page }) => {
     await openNewTab(page, savedState({ version: 4, tasks: ["Old"], game: { xp: 40, tasksDone: 2 } }));
     await expect.poll(async () => (await readStorage(page, "sync")).todayTab).toMatchObject({
-      version: 5, game: { xp: 40, tasksDone: 2, bossesDefeated: 0, loot: [] },
+      version: 6, game: { xp: 40, tasksDone: 2, bossesDefeated: 0, loot: [] },
     });
     expect((await readStorage(page, "sync")).todayTabTrophies).toEqual({ trophies: [] });
+  });
+
+  test("the section follows the mode: Projects, Boss fights, adventures, Battles", async () => {
+    const data = (skin) => savedState({
+      skin,
+      hero: { name: "Ash", classId: "bard", look: LOOK, titles: [], activeTitle: null },
+      pet: { name: "Mochi", species: "mossling", color: "#7fb069" },
+      monsters: { team: [{ id: "c1", line: "spark", nickname: "", bosses: 0 }], active: "c1", eggs: [] },
+      projects: [{ id: "site", name: "Launch site", touchedOn: "2026-12-08", steps: [{ text: "Write copy", priority: 2, done: true }, "Buy domain"] }],
+    });
+    const cases = [
+      ["plain", "Projects", "1/2 steps · untouched 4d", 0, "Projects"],
+      ["hero", "Boss fights", "5 HP · restless", 1, "Projects"],
+      ["pet", "Mochi's adventures", "1/2 steps · waiting", 0, "Adventures"],
+      ["monster", "Battles", "5 HP · restless", 1, "Battles"],
+    ];
+    for (const [skin, heading, text, art, pageTitle] of cases) {
+      // A fresh profile per case: openNewTab's wait for the page's first save assumes empty storage.
+      const context = await launchWithExtension();
+      const page = context.pages()[0] ?? (await context.newPage());
+      await openNewTab(page, data(skin));
+      await expect(page.locator("#bosses-heading")).toHaveText(heading);
+      await expect(page.locator(".boss-line .hp-text")).toHaveText(text);
+      await expect(page.locator(".boss-line .boss-art")).toHaveCount(art);
+      await page.goto(PROJECTS_URL);
+      await expect(page.locator("#page-heading")).toHaveText(pageTitle);
+      await expect(page.locator(".boss .boss-art")).toHaveCount(art);
+      await context.close();
+    }
   });
 });

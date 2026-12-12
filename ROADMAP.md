@@ -98,17 +98,19 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ### Pet mode (Tamagotchi-style)
 
-- Raise a pet that grows and evolves as I level up
-- Mood comes from the streak: happy when I'm on a roll, sleepy or sad after missed days
-- Never let the pet die. Keep it forgiving so missing a day doesn't make me quit
+- [x] Raise a pet that grows as I level up: egg → baby (level 2) → young (5) → adult (10) → elder (20). Three original kinds, six colors (`pet.html`)
+- [x] Mood comes from the streak: happy when I'm on a roll, content, curious, sleepy after a missed day, "missing you" after a long gap
+- [x] Never let the pet die. Keep it forgiving so missing a day doesn't make me quit
 
 ### Monster mode
 
-- Collect and raise a team of **original** creatures. No Pokémon or other copyrighted designs, names or art; the Web Store will reject it.
-- Creatures evolve when I finish projects (beat bosses)
-- Beating a boss can drop a new creature egg
+- [x] Collect and raise a team of **original** creatures: six lines of three stages each, original names and SVG art (`monsters.html`), three starters
+- [x] Creatures evolve when I finish projects: the active creature evolves after 1 and 3 bosses
+- [x] Beating a boss can drop a new creature egg (about every other boss); it hatches after 5 more tasks. Team of up to 6
 
-The user picks a skin in settings and can switch at any time without losing progress.
+- [x] The user picks a skin in settings (`settings.html`: Plain, Hero, Pet, Monster) and can switch at any time without losing progress. Each skin keeps its own companion
+- [x] Projects are shown in each skin's style (`src/data/themes.json`): plain "Projects" with progress bars, Hero "Boss fights", Pet "adventures", Monster "Battles"
+- [x] Saved state is version 6
 
 ---
 

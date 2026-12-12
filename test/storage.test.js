@@ -90,6 +90,13 @@ test("the largest possible state fits sync's quotas, per item and in total", asy
     game: { xp: big, byCategory, tasksDone: big, bossesDefeated: big, loot, bankedDate: DAY },
     hero: { name: "W".repeat(H.NAME_MAX), classId: "warrior", look, titles, activeTitle: titles.at(-1), equipped },
   };
+  // A pet and a full monster team with the longest names.
+  const M = await import("../src/monsters.js");
+  const P = await import("../src/pet.js");
+  state.pet = { name: "P".repeat(P.NAME_MAX), species: P.SPECIES[0].id, color: P.COLORS[0] };
+  const team = Array.from({ length: M.TEAM_MAX - 2 }, (_, i) => ({ id: `c${i}`.padEnd(16, "x"), line: "spark", nickname: "M".repeat(M.NAME_MAX), bosses: big }));
+  const eggs = Array.from({ length: 2 }, (_, i) => ({ id: `e${i}`.padEnd(16, "y"), line: "wisp", since: big }));
+  state = { ...state, skin: "monster", monsters: { team, active: team[0].id, eggs } };
   assert.equal(L.isValidState(state), true);
   assert.equal(state.projects.length, B.LIMITS.projects);
   assert.ok(state.projects.every((p) => p.steps.length === B.LIMITS.steps));

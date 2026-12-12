@@ -6,6 +6,7 @@ import * as bosses from "./bosses.js";
 import { startPage } from "./page-state.js";
 import { bossArt } from "./boss-art.js";
 import { showSystemMessages } from "./popups.js";
+import { themeFor, fill } from "./themes.js";
 
 const $ = (id) => document.getElementById(id);
 let focusKey = null; // after a re-render, focus the element with this data-focus value
@@ -19,7 +20,7 @@ const page = startPage({
 /** Commit a change, with system messages for damage, defeats and loot (and Hero mode extras). */
 function act(next, key = null) {
   const before = page.state;
-  const after = logic.unlockTitles(next);
+  const after = logic.settle(next);
   focusKey = key;
   showSystemMessages(logic.systemMessages(before, after));
   page.commit(after);
@@ -81,19 +82,20 @@ function stepRow(project, step) {
   return li;
 }
 
-function bossCard(project) {
+function bossCard(project, theme) {
   const today = page.state.day.date;
   const hp = bosses.bossHp(project);
   const raging = bosses.isRaging(project, today);
   const type = bosses.bossType(project.bossType);
+  const done = project.steps.filter((st) => st.done).length;
 
   const li = el("li", "boss" + (raging ? " raging" : ""));
   li.dataset.id = project.id;
   const head = el("div", "boss-head");
   const titleBox = el("div", "boss-title");
   const name = el("h3", "boss-name", project.name);
-  const kind = el("p", "boss-kind", type.name);
-  titleBox.append(name, kind);
+  titleBox.append(name);
+  if (theme.kindLabel) titleBox.append(el("p", "boss-kind", type.name));
 
   const giveUp = el("button", "give-up", "Delete");
   giveUp.type = "button";
@@ -103,21 +105,27 @@ function bossCard(project) {
       act(logic.removeProject(page.state, project.id), "new-project");
     }
   });
-  head.append(bossArt(project.bossType, { size: 64, raging }), titleBox, categorySelect(project), giveUp);
+  head.append(...(theme.art ? [bossArt(project.bossType, { size: 64, raging })] : []), titleBox, categorySelect(project), giveUp);
 
   const hpRow = el("div", "hp-row");
   const bar = el("progress", "hp-bar");
   bar.max = Math.max(hp.max, 1);
-  bar.value = hp.current;
-  bar.setAttribute("aria-label", `${project.name}: ${hp.current} of ${hp.max} HP left`);
-  hpRow.append(el("span", "hp-label", "HP"), bar, el("span", "hp-text", `${hp.current} / ${hp.max}`));
+  if (theme.meter === "hp") {
+    bar.value = hp.current;
+    bar.setAttribute("aria-label", `${project.name}: ${hp.current} of ${hp.max} HP left`);
+    hpRow.append(el("span", "hp-label", "HP"), bar, el("span", "hp-text", `${hp.current} / ${hp.max}`));
+  } else {
+    bar.value = hp.max - hp.current;
+    bar.setAttribute("aria-label", `${project.name}: ${done} of ${project.steps.length} steps done`);
+    hpRow.append(bar, el("span", "hp-text", `${done} of ${project.steps.length} steps`));
+  }
 
   const parts = [head, hpRow];
   if (raging) {
     const days = bosses.daysBetween(project.touchedOn, today);
-    parts.push(el("p", "rage-note", `Restless: untouched for ${days} days. One small step will calm it down.`));
+    parts.push(el("p", "rage-note", fill(theme.stale, { days })));
   }
-  if (!project.steps.length) parts.push(el("p", "sheet-note", "Add steps to give this boss its HP."));
+  if (!project.steps.length) parts.push(el("p", "sheet-note", theme.meter === "hp" ? "Add steps to give this boss its HP." : "Add the steps it takes to finish."));
 
   const steps = el("ul", "steps");
   steps.append(...project.steps.map((st) => stepRow(project, st)));
@@ -147,24 +155,36 @@ function trophyRow(t) {
   const li = el("li", "trophy");
   const info = el("div");
   const when = new Date(`${t.defeatedOn}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-  info.append(el("strong", null, t.name), el("span", null, `${bosses.bossType(t.bossType).name} · ${t.hp} HP · ${when}`));
-  li.append(bossArt(t.bossType, { size: 40 }), info);
+  const detail = themeFor(page.state).kindLabel ? `${bosses.bossType(t.bossType).name} · ${t.hp} HP · ${when}` : `Finished ${when}`;
+  info.append(el("strong", null, t.name), el("span", null, detail));
+  const art = themeFor(page.state).art;
+  li.append(...(art ? [bossArt(t.bossType, { size: 40 })] : []), info);
   return li;
 }
 
 function render() {
   if (page.readOnly) return;
   const { projects, trophies } = page.state;
+  const theme = themeFor(page.state);
+  document.title = `${theme.pageTitle} · Today`;
+  $("page-heading").textContent = theme.pageTitle;
+  $("page-intro").textContent = theme.intro;
+  $("add-project").textContent = theme.addButton;
+  $("project-name").placeholder = theme.addPlaceholder;
+  $("trophies-title").textContent = theme.completed;
+  $("no-trophies").textContent = theme.completedEmpty;
+  $("no-projects").textContent = theme.noneYet;
+  document.body.classList.toggle("as-progress", theme.meter === "progress");
   const full = projects.length >= bosses.LIMITS.projects;
   $("project-name").disabled = full;
   $("new-project").querySelector("button").disabled = full;
   $("project-limit").hidden = !full;
-  $("project-limit").textContent = `You can fight ${bosses.LIMITS.projects} bosses at once. Beat or delete one to start another.`;
+  $("project-limit").textContent = `You can have ${bosses.LIMITS.projects} going at once. Finish or delete one to start another.`;
 
   $("no-projects").hidden = projects.length > 0;
-  $("bosses").replaceChildren(...projects.map(bossCard));
+  $("bosses").replaceChildren(...projects.map((p) => bossCard(p, theme)));
 
-  $("trophy-count").textContent = trophies.length ? `${page.state.game.bossesDefeated} defeated` : "";
+  $("trophy-count").textContent = trophies.length ? String(page.state.game.bossesDefeated) : "";
   $("no-trophies").hidden = trophies.length > 0;
   $("trophies").replaceChildren(...[...trophies].reverse().map(trophyRow));
 

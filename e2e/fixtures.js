@@ -87,7 +87,7 @@ export function project({ id, name, steps = [], category = null, bossType = "gol
 }
 
 /** A saved task state (current version), as the two sync items storage.js writes. */
-export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 5, game, hero = null, projects = [], trophies = [] } = {}) {
+export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 6, game, hero = null, projects = [], trophies = [], skin, pet = null, monsters = null } = {}) {
   const defaults = (i) => ({ id: `t${i}`, done: false, priority: 4, category: null });
   // v5 stores each project as its own item, and trophies in their own item.
   const v5 = version >= 5 && {
@@ -109,6 +109,7 @@ export function savedState({ tasks = [], completedDays = [], date = TODAY, versi
         game: { xp: 0, byCategory: {}, tasksDone: 0, bossesDefeated: 0, loot: [], bankedDate: null, ...game },
         hero: hero && { equipped: {}, ...hero },
       }),
+      ...(version >= 6 && { skin: skin ?? (hero ? "hero" : "plain"), pet, monsters }),
     },
     todayTabHistory: { completedDays },
   };

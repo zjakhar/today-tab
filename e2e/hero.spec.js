@@ -4,15 +4,18 @@ const LOOK = { skin: "#d19f7a", hair: "curly", hairColor: "#5a3825" };
 const ash = (titles = [], extra = {}) => ({ name: "Ash", classId: "scholar", look: LOOK, titles, activeTitle: null, ...extra });
 
 test.describe("Hero mode", () => {
-  test("without a hero the page is unchanged, apart from a Create your hero link", async ({ page }) => {
+  test("without a hero the page is unchanged, apart from a Choose a mode link", async ({ page }) => {
     await openNewTab(page);
-    await expect(page.locator("#create-hero")).toBeVisible();
+    await expect(page.locator("#create-hero")).toHaveText("Choose a mode");
     await expect(page.locator("#hero-badge")).toBeHidden();
   });
 
   test("create a hero: name, class and look, then see the sheet", async ({ page }) => {
     await openNewTab(page, savedState({ game: { xp: 150, byCategory: { learning: 90 }, tasksDone: 3 } }));
-    await page.locator("#create-hero").click();
+    // Plain mode → Settings → Hero → Create your hero
+    await page.getByRole("link", { name: "Choose a mode" }).click();
+    await page.getByRole("radio", { name: /^Hero/ }).check();
+    await page.getByRole("link", { name: "Create your hero →" }).click();
     await expect(page).toHaveURL(HERO_URL);
     await expect(page.getByRole("heading", { name: "Create your hero" })).toBeVisible();
 

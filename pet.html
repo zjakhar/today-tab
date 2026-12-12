@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your pet · Today</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="skins.css">
+  <script type="module" src="src/pet-page.js"></script>
+</head>
+<body>
+  <main class="hero-page">
+    <a class="back-link" href="newtab.html">← Back to today</a>
+
+    <p id="update-notice" class="update-notice" role="alert" hidden>
+      Your data was saved by a newer version of Today Tab on another computer. Update or reload this
+      extension at <code>chrome://extensions</code> to see it. Nothing will be changed until then.
+    </p>
+
+    <form id="pet-form" class="hero-form" hidden novalidate>
+      <h1 id="pet-form-heading">Adopt a pet</h1>
+      <p class="form-intro">It hatches at level 2 and grows as you level up. It can't get sick or run away: a missed day just makes it sleepy.</p>
+      <div class="form-layout">
+        <div class="form-fields">
+          <label class="field">
+            <span class="field-label">Name</span>
+            <input id="pet-name" type="text" maxlength="20" autocomplete="off" required>
+            <span id="pet-name-error" class="field-error" hidden>Give your pet a name.</span>
+          </label>
+          <fieldset class="field">
+            <legend class="field-label">Kind</legend>
+            <div id="species-options" class="class-options"></div>
+          </fieldset>
+          <fieldset class="field">
+            <legend class="field-label">Color</legend>
+            <div id="color-options" class="swatches"></div>
+          </fieldset>
+        </div>
+        <div class="form-preview"><div id="pet-preview"></div></div>
+      </div>
+      <div class="form-actions">
+        <button id="save-pet" class="primary" type="submit">Adopt</button>
+        <button id="cancel-pet" type="button" hidden>Cancel</button>
+      </div>
+    </form>
+
+    <section id="pet-view" hidden aria-labelledby="pet-heading">
+      <div class="pet-view">
+        <div id="pet-art" class="pet-stage"></div>
+        <div class="pet-info">
+          <h1 id="pet-heading"></h1>
+          <p id="pet-sub" class="pet-sub"></p>
+          <p id="pet-mood" class="pet-mood"></p>
+          <div class="grow-row">
+            <span id="grow-label"></span>
+            <progress id="grow-bar" class="xp-bar"></progress>
+          </div>
+        </div>
+      </div>
+      <button id="edit-pet" type="button">Edit pet</button>
+    </section>
+  </main>
+</body>
+</html>

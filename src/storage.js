@@ -156,9 +156,11 @@ function writeSync(state) {
   const stale = [...knownProjectKeys].filter((k) => !(k in items));
   knownProjectKeys = new Set(Object.keys(items).filter((k) => k.startsWith(PROJECT_PREFIX)));
   if (hasChrome) {
-    // Remove first: if both changes arrive at another tab, it never sees a deleted project come back.
-    const removed = stale.length ? chrome.storage.sync.remove(stale) : Promise.resolve();
-    return removed.then(() => chrome.storage.sync.set(items));
+    // Start both calls right away, without waiting on either: this can run in pagehide, and a call
+    // made after an await may never be sent once the page is gone.
+    const writes = [chrome.storage.sync.set(items)];
+    if (stale.length) writes.push(chrome.storage.sync.remove(stale));
+    return Promise.all(writes).then(() => {});
   }
   for (const key of stale) localStorage.removeItem(key);
   for (const [key, value] of Object.entries(items)) localStorage.setItem(key, JSON.stringify(value));
