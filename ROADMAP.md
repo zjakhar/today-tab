@@ -41,7 +41,7 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 - [x] Playwright tests that load the unpacked extension in Chromium (add task, complete task, streak logic, midnight rollover), plus drag and drop, Alt+arrows, and the calendar (seeded cache, Outlook via routed Graph responses, event → task). `npm run test:e2e`
 - GitHub repo with a README and screenshots
 - [x] GitHub Actions CI that runs the unit and Playwright tests on every push to main and on pull requests (`.github/workflows/ci.yml`)
-- Daily reset: unfinished tasks roll over to the next day
+- [x] Daily reset: unfinished tasks roll over to the next day, in order; finished ones are dropped. Works at midnight in an open tab and on the first open after skipped days
 - Switch to `chrome.storage.sync` so data follows me across computers
 
 ---

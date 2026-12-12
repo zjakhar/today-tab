@@ -93,12 +93,37 @@ test("streak counts consecutive complete days and survives an unfinished today",
   assert.equal(L.streak(s, "2026-12-13"), 0); // missed the 12th
 });
 
-test("startDay clears tasks on a new date but keeps history", () => {
+test("startDay drops finished tasks on a new date but keeps history", () => {
   const s = L.startDay(fullDay("2026-12-11"), DAY);
   assert.equal(s.day.date, DAY);
   assert.equal(s.day.tasks.length, 0);
   assert.deepEqual(s.completedDays, ["2026-12-11"]);
   assert.equal(L.streak(s, DAY), 1);
+});
+
+test("startDay carries unfinished tasks over, in order, without their event link", () => {
+  let s = fullDay("2026-12-11", 0); // a b c, none done
+  s = L.addTask(s, "Dentist", "d", { eventId: "outlook:xyz" });
+  s = L.addTask(s, "e", "e");
+  s = L.toggleTask(L.toggleTask(s, "a"), "e"); // finished: a, e
+
+  const next = L.startDay(s, DAY);
+  assert.deepEqual(next.day.tasks.map((t) => t.id), ["b", "c", "d"]); // d moved up into the Top 3
+  assert.ok(next.day.tasks.every((t) => t.done === false));
+  assert.equal(next.day.tasks[2].eventId, undefined);
+  assert.equal(next.day.tasks[2].text, "Dentist");
+  assert.equal(L.isValidState(next), true);
+  assert.deepEqual(next.completedDays, []); // the 11th wasn't complete, and carrying doesn't change that
+});
+
+test("startDay carries from the last day used, even after skipped days", () => {
+  const s = L.addTask(L.createState("2026-12-08"), "Old task", "x");
+  assert.deepEqual(L.startDay(s, DAY).day.tasks.map((t) => t.text), ["Old task"]);
+});
+
+test("startDay on the same day changes nothing", () => {
+  const s = fullDay(DAY, 1);
+  assert.equal(L.startDay(s, DAY), s);
 });
 
 test("isValidState accepts real states and rejects corrupt ones", () => {

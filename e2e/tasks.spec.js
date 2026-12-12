@@ -118,15 +118,30 @@ test.describe("tasks", () => {
     await expect(page.locator("#streak")).toHaveText("3-day streak");
   });
 
-  test("at midnight an open tab rolls over to the new day", async ({ page }) => {
-    await openNewTab(page, savedState({ tasks: ["a", "b", "c"] }));
+  test("at midnight an open tab rolls over, carrying unfinished tasks", async ({ page }) => {
+    await openNewTab(page, savedState({ tasks: ["a", "b", "c", "d", "e"] }));
     for (const text of ["a", "b", "c"]) await (await taskRow(page, text)).getByRole("checkbox").check();
 
     // 9:00 AM → 12:00:30 AM the next day. fastForward fires the page's 1-minute check once.
     await page.clock.fastForward("15:00:30");
 
     await expect(page.locator("#date")).toHaveText("Sunday, December 13");
-    expect(await taskTexts(page)).toEqual([]); // v1 behaviour: a new day starts empty
-    await expect(page.locator("#streak")).toHaveText("1-day streak"); // yesterday counted
+    expect(await taskTexts(page)).toEqual(["d", "e"]); // finished a, b, c dropped
+    await expect(page.locator("#tasks .task[data-id] input:checked")).toHaveCount(0);
+    await expect(page.locator("#progress")).toHaveText("0/3");
+    await expect(page.locator("#streak")).toHaveText("1-day streak"); // yesterday's Top 3 counted
+  });
+
+  test("opening the page on a later day carries the last day's unfinished tasks", async ({ page }) => {
+    // Saved on the 11th and not opened since: Today's page should pick up where it left off.
+    await openNewTab(
+      page,
+      savedState({
+        date: "2026-12-11",
+        tasks: [{ text: "Done yesterday", done: true }, "Still to do", { text: "From event", eventId: "outlook:x" }],
+      })
+    );
+    await expect(page.locator("#date")).toHaveText("Saturday, December 12");
+    expect(await taskTexts(page)).toEqual(["Still to do", "From event"]);
   });
 });

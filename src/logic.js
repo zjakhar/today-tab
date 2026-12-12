@@ -78,10 +78,19 @@ export function isValidState(state) {
   );
 }
 
-/** If the stored day isn't today, start a fresh, empty day. History and streak are kept. */
+/**
+ * If the stored day isn't today, start a new day that carries over the last day's unfinished
+ * tasks, in order (so unfinished Top 3 tasks stay on top). Finished tasks are dropped. A carried
+ * task loses its eventId: that event belonged to the old day. History and streak are kept; the old
+ * day was already counted (or not) as its tasks were checked off.
+ */
 export function startDay(state, today = dateKey()) {
   if (state.day.date === today) return state;
-  return { ...state, day: { date: today, tasks: [] } };
+  const carried = state.day.tasks
+    .filter((t) => !t.done)
+    .map(({ eventId, ...task }) => task)
+    .slice(0, MAX_TASKS);
+  return { ...state, day: { date: today, tasks: carried } };
 }
 
 /** The Top 3: the first FOCUS_COUNT tasks. Anything after them is "also today". */
