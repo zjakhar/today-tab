@@ -12,6 +12,7 @@ import { bossArt } from "./boss-art.js";
 import { petArt, monsterArt } from "./creature-art.js";
 import * as monsters from "./monsters.js";
 import { themeFor, fill } from "./themes.js";
+import { initFocusTimer } from "./focus-timer.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
 
 const els = {
@@ -44,11 +45,13 @@ let drag = null; // { id, row, target } while a task is being dragged
 let openMenuTaskId = null; // the task whose priority/category menu is open
 let focusMenuValue = null; // after picking an option, keep focus on it ("p:1", "c:fitness")
 let readOnly = false; // sync holds data from a newer version: show nothing, change nothing
+let focusTimer = null; // the focus row; refreshed after every render
 
 async function commit(next) {
   if (readOnly || next === state) return;
   state = logic.settle(next); // what follows from this change: titles earned, eggs hatched
   render();
+  focusTimer?.refresh();
   await storage.save(state);
 }
 
@@ -533,11 +536,12 @@ function renderLevel() {
 }
 
 /** "+20 XP" next to the bar after checking a task off; also read out by screen readers. */
-function showXpGain(before, after, topThree) {
+function showXpGain(before, after, topThree, reason = null) {
   const gained = after - before;
   if (gained <= 0) return; // unchecking quietly takes XP back
   const levelUp = xp.levelInfo(after).level > xp.levelInfo(before).level;
   const parts = [`+${gained} XP`];
+  if (reason) parts.push(reason);
   if (topThree) parts.push("Top 3 done");
   if (levelUp) parts.push(`Level ${xp.levelInfo(after).level}!`);
   els.xpGain.textContent = parts.join(" · ");
@@ -579,6 +583,7 @@ function enterReadOnly() {
   readOnly = true;
   storage.lock();
   els.taskSection.hidden = true;
+  document.getElementById("focus").hidden = true;
   els.updateNotice.hidden = false;
   els.streak.textContent = "";
   renderHeader();
@@ -617,6 +622,24 @@ async function init() {
   window.addEventListener("pagehide", () => storage.flush()); // closed or reloaded
   setupCalendarMenu();
   setInterval(checkDay, 60_000);
+
+  // Finished focus sessions (on this computer) earn bonus XP today, each once.
+  if (!readOnly) {
+    focusTimer = await initFocusTimer(document.getElementById("focus"), {
+      tasks: () => (readOnly ? [] : state.day.tasks),
+      sessionsToday: () => (readOnly ? 0 : logic.focusCount(state)),
+      onDone: (done) => {
+        if (readOnly) return;
+        const before = logic.totalXp(state);
+        const next = logic.creditFocus(state, done);
+        if (next === state) return;
+        const capped = logic.todayXp(next).focus === logic.todayXp(state).focus;
+        commit(next);
+        if (capped) return;
+        showXpGain(before, logic.totalXp(state), false, "Focus session done");
+      },
+    });
+  }
 
   // Tasks are already on screen; the calendar fills in on its own and never blocks them.
   initCalendar(document.getElementById("calendar"), {

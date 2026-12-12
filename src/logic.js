@@ -16,7 +16,7 @@ import { themeFor, fill } from "./themes.js";
 // game.loot (items won from bosses); hero.equipped (loot worn, by slot). Tasks may carry a stepRef.
 // v6: "skin" picks how progress is shown (plain, hero, pet, monster); "pet" and "monsters" hold
 // those companions. Switching skins never loses anything: each keeps its own data.
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 export const SKINS = ["plain", "hero", "pet", "monster"];
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
@@ -115,6 +115,8 @@ const MIGRATIONS = {
   }),
   // v5 → v6: whoever had a hero keeps Hero mode; everyone else starts plain.
   5: (state) => ({ ...state, version: 6, skin: state.hero ? "hero" : "plain", pet: null, monsters: null }),
+  // v6 → v7: finished focus sessions (ids) are kept on the day. Nothing to fill in: none yet.
+  6: (state) => ({ ...state, version: 7 }),
 };
 
 /**
@@ -168,6 +170,7 @@ export function isValidState(state) {
   if (!Array.isArray(day.tasks) || day.tasks.length > MAX_TASKS) return false;
   if (!day.tasks.every(isValidTask)) return false;
   if (new Set(day.tasks.map((t) => t.id)).size !== day.tasks.length) return false;
+  if (day.focusSessions !== undefined && !isValidFocusSessions(day.focusSessions)) return false;
 
   return (
     Array.isArray(completedDays) &&
@@ -220,10 +223,43 @@ export function startDay(state, today = dateKey()) {
 
 function earnedOn(state, day) {
   const dayComplete = isDayComplete(day);
-  return xp.dayXp({ tasks: day.tasks, dayComplete, streakDays: dayComplete ? streak(state, day.date) : 0 });
+  return xp.dayXp({
+    tasks: day.tasks, dayComplete, streakDays: dayComplete ? streak(state, day.date) : 0,
+    focusSessions: day.focusSessions?.length ?? 0,
+  });
 }
 
 /** XP earned so far today. Changes as tasks are checked and unchecked. */
+// ---- Focus sessions (timer rules are in focus.js; the bonus is in xp.js) ----
+
+const SESSION_ID = /^[a-z0-9]{1,12}$/;
+const MAX_FOCUS_IDS = 12;
+
+function isValidFocusSessions(ids) {
+  return Array.isArray(ids) && ids.length <= MAX_FOCUS_IDS && ids.every((id) => typeof id === "string" && SESSION_ID.test(id)) &&
+    new Set(ids).size === ids.length;
+}
+
+/**
+ * Credit finished focus sessions from this computer's `focusDone` list. Only sessions that ended
+ * today count, each once (by id), and only up to a daily cap. Returns the state unchanged when
+ * there is nothing new, so pages can call it freely.
+ */
+export function creditFocus(state, done) {
+  const have = state.day.focusSessions ?? [];
+  const fresh = (Array.isArray(done) ? done : [])
+    .filter((e) => e && e.date === state.day.date && typeof e.id === "string" && SESSION_ID.test(e.id) && !have.includes(e.id))
+    .map((e) => e.id);
+  const ids = [...new Set([...have, ...fresh])].slice(0, MAX_FOCUS_IDS);
+  if (ids.length === have.length) return state;
+  return { ...state, day: { ...state.day, focusSessions: ids } };
+}
+
+/** How many focus sessions have been credited today. */
+export function focusCount(state) {
+  return state.day.focusSessions?.length ?? 0;
+}
+
 export function todayXp(state) {
   return earnedOn(state, state.day);
 }

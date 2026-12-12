@@ -10,6 +10,8 @@
 import { test as base, chromium, expect } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { STATE_VERSION } from "../src/logic.js";
+export { STATE_VERSION };
 
 const EXTENSION_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const EXTENSION_ID = "pmmgcjljfemnhpkjhfankdmeckbbmlck";
@@ -87,7 +89,7 @@ export function project({ id, name, steps = [], category = null, bossType = "gol
 }
 
 /** A saved task state (current version), as the two sync items storage.js writes. */
-export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 6, game, hero = null, projects = [], trophies = [], skin, pet = null, monsters = null } = {}) {
+export function savedState({ tasks = [], completedDays = [], date = TODAY, version = STATE_VERSION, game, hero = null, projects = [], trophies = [], skin, pet = null, monsters = null } = {}) {
   const defaults = (i) => ({ id: `t${i}`, done: false, priority: 4, category: null });
   // v5 stores each project as its own item, and trophies in their own item.
   const v5 = version >= 5 && {

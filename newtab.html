@@ -40,6 +40,24 @@
       </div>
     </section>
 
+    <section id="focus" class="focus" aria-labelledby="focus-heading" hidden>
+      <h2 id="focus-heading" class="visually-hidden">Focus timer</h2>
+      <div class="focus-idle">
+        <span class="focus-name" aria-hidden="true">Focus</span>
+        <label class="visually-hidden" for="focus-task">Task to focus on</label>
+        <select id="focus-task"></select>
+        <label class="visually-hidden" for="focus-minutes">Length</label>
+        <select id="focus-minutes"></select>
+        <button id="focus-start" type="button" class="focus-button">Start</button>
+        <span id="focus-count" class="focus-count"></span>
+      </div>
+      <div class="focus-running" hidden>
+        <span id="focus-label" class="focus-label"></span>
+        <span id="focus-clock" class="focus-clock" role="timer"></span>
+        <button id="focus-stop" type="button" class="focus-button">Stop</button>
+      </div>
+    </section>
+
     <section id="boss-fights" class="boss-fights" aria-labelledby="bosses-heading" hidden>
       <div class="section-head">
         <h2 id="bosses-heading">Projects</h2>

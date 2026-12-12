@@ -662,3 +662,20 @@ footer {
 
 .calendar-menu-list a:hover,
 .calendar-menu-list a:focus-visible { background: var(--accent-soft); }
+
+/* ---- Focus timer: one quiet row under the tasks ---- */
+.focus { margin-top: 20px; }
+.focus-idle, .focus-running { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.95rem; }
+.focus-name { font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
+.focus select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; max-width: 260px; }
+.focus-button { font: inherit; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 14px; cursor: pointer; }
+.focus-button:hover { border-color: var(--accent); }
+.focus-count { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+.focus-running { padding: 10px 14px; background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; }
+.focus-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-clock { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 600; color: var(--accent); }
+.focus-idle[hidden], .focus-running[hidden] { display: none; } /* display: flex would beat [hidden] */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

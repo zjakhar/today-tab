@@ -1,4 +1,4 @@
-import { test, expect, openNewTab, savedState, taskRow, taskTexts, readStorage, launchWithExtension, NEWTAB_URL, TODAY, EXTENSION_ID } from "./fixtures.js";
+import { test, expect, STATE_VERSION, openNewTab, savedState, taskRow, taskTexts, readStorage, launchWithExtension, NEWTAB_URL, TODAY, EXTENSION_ID } from "./fixtures.js";
 
 const PROJECTS_URL = `chrome-extension://${EXTENSION_ID}/projects.html`;
 const boss = (page, name) => page.locator(".boss", { has: page.getByRole("heading", { name }) });
@@ -136,7 +136,7 @@ test.describe("projects as bosses", () => {
   test("v4 data upgrades with no projects", async ({ page }) => {
     await openNewTab(page, savedState({ version: 4, tasks: ["Old"], game: { xp: 40, tasksDone: 2 } }));
     await expect.poll(async () => (await readStorage(page, "sync")).todayTab).toMatchObject({
-      version: 6, game: { xp: 40, tasksDone: 2, bossesDefeated: 0, loot: [] },
+      version: STATE_VERSION, game: { xp: 40, tasksDone: 2, bossesDefeated: 0, loot: [] },
     });
     expect((await readStorage(page, "sync")).todayTabTrophies).toEqual({ trophies: [] });
   });

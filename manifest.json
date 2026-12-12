@@ -1,15 +1,32 @@
 {
   "manifest_version": 3,
   "name": "Today Tab",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Your top 3 tasks and today's calendar, on every new tab.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApUg8PH/oxa1ueWNDfLdZ+s7WsCNDXYV7PBkoZW6MrAxYJYzaIOAop+nZKb7vMFKcuVuF0mk2/vUggvpDgCBLbW/X6Jkk4+U4AWxD1jUqgwjDr1nmDLRb79Ig+3t2IXVFBR2eQkpci+DxU2AeB/IKU/7IJlZnLgBjngLeN1gXk3MNxw4OtkkAVSmOiIAvN6uC8HTHLQyGYlL8SxUOSY8T27dHlc1w3CfnXW+DZ/PhEYqXxKU9exceC99Y3gUBrQBFCvOWb7SIdMN7Lxu6vjIMuO13xXQMYz+/7MVA7K+XKNJu1ADpSaDLvIQJma3r3Evh69+lAOGHKOXB9yJhIuBrLwIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
-  "permissions": ["storage", "identity"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "identity",
+    "alarms",
+    "notifications"
+  ],
   "oauth2": {
     "client_id": "152335275639-uoc4esgii9tuuorhm9b36q4i7kvpo453.apps.googleusercontent.com",
-    "scopes": ["https://www.googleapis.com/auth/calendar.events.readonly"]
+    "scopes": [
+      "https://www.googleapis.com/auth/calendar.events.readonly"
+    ]
   }
 }

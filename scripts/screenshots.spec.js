@@ -233,3 +233,18 @@ test("plain mode with projects", async () => {
   await page.screenshot({ path: `${OUT}/plain-projects.png`, fullPage: true, animations: "disabled" });
   await context.close();
 });
+
+test("focus timer running", async () => {
+  const data = { ...savedState({ tasks: [{ text: "Write the case study", priority: 1, category: "learning" }, "Stretch", "Call the bank"] }) };
+  const { context, page } = await open({ data });
+  await page.clock.setSystemTime(new Date(Date.now() + 60_000)); // alarms use real time (see e2e/focus.spec.js)
+  await page.reload();
+  await page.locator("#focus-task").selectOption({ label: "Write the case study" });
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.clock.fastForward("07:25");
+  await page.clock.runFor(1000);
+  await page.locator("#focus").screenshot({ path: `${OUT}/focus-running.png`, animations: "disabled" });
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.locator("main").screenshot({ path: `${OUT}/focus-idle.png`, animations: "disabled" });
+  await context.close();
+});

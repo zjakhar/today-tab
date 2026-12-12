@@ -18,7 +18,7 @@ test("dayXp counts only finished tasks, and totals XP per category", () => {
     dayComplete: false,
     streakDays: 0,
   });
-  assert.deepEqual(earned, { tasks: 60, topThree: 0, streak: 0, total: 60, byCategory: { fitness: 40 }, count: 3 });
+  assert.deepEqual(earned, { tasks: 60, topThree: 0, streak: 0, focus: 0, total: 60, byCategory: { fitness: 40 }, count: 3 });
 });
 
 test("finishing the Top 3 earns +25, and a streak milestone pays on the day it's reached", () => {
@@ -77,7 +77,7 @@ test("every task earns XP, but only the Top 3 earn the bonus", () => {
   const s = stateWith([
     { text: "a", done: true }, { text: "b", done: true }, { text: "c" }, { text: "d", priority: 1, done: true },
   ]);
-  assert.deepEqual(L.todayXp(s), { tasks: 40, topThree: 0, streak: 0, total: 40, byCategory: {}, count: 3 });
+  assert.deepEqual(L.todayXp(s), { tasks: 40, topThree: 0, streak: 0, focus: 0, total: 40, byCategory: {}, count: 3 });
   const all = L.toggleTask(s, "2");
   assert.equal(L.todayXp(all).topThree, 25);
   assert.equal(L.totalXp(all), 45 + 25);

@@ -7,7 +7,8 @@
     "test": "node --test",
     "test:e2e": "playwright test",
     "test:all": "npm test && npm run test:e2e",
-    "screenshots": "playwright test --config playwright.screenshots.config.js"
+    "screenshots": "playwright test --config playwright.screenshots.config.js",
+    "icons": "playwright test -c playwright.icons.config.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"

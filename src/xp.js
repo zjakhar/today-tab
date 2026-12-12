@@ -7,6 +7,7 @@
 // that day's XP is banked into the game's running totals (see bankDay).
 
 import RULES from "./data/xp-rules.json" with { type: "json" };
+import FOCUS from "./data/focus.json" with { type: "json" };
 import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };
 
 const XP_BY_PRIORITY = Object.fromEntries(TASK_OPTIONS.priorities.map((p) => [p.id, p.xp]));
@@ -29,7 +30,7 @@ export function taskXp(task) {
  *   streakDays  the streak length counting this day
  * Bonuses need the Top 3 done; a streak bonus is paid on the day the streak reaches a milestone.
  */
-export function dayXp({ tasks, dayComplete, streakDays }) {
+export function dayXp({ tasks, dayComplete, streakDays, focusSessions = 0 }) {
   let fromTasks = 0;
   let count = 0;
   const byCategory = {};
@@ -42,7 +43,8 @@ export function dayXp({ tasks, dayComplete, streakDays }) {
   }
   const topThree = dayComplete ? TOP_THREE_BONUS : 0;
   const streak = dayComplete ? (STREAK_MILESTONES.find((m) => m.days === streakDays)?.xp ?? 0) : 0;
-  return { tasks: fromTasks, topThree, streak, total: fromTasks + topThree + streak, byCategory, count };
+  const focus = Math.min(focusSessions, FOCUS.maxSessionsPerDay) * FOCUS.bonusXp;
+  return { tasks: fromTasks, topThree, streak, focus, total: fromTasks + topThree + streak + focus, byCategory, count };
 }
 
 /** Add a finished day's XP to the game. Each date is banked at most once. */

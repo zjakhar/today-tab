@@ -146,5 +146,5 @@ test("v5 data migrates to v6: hero players stay in Hero mode", () => {
     game: { xp: 0, byCategory: {}, tasksDone: 0, bossesDefeated: 0, loot: [], bankedDate: null }, hero: null,
   };
   const v6 = L.migrate(v5, DAY);
-  assert.deepEqual([v6.version, v6.skin, v6.pet, v6.monsters], [6, "plain", null, null]);
+  assert.deepEqual([v6.version, v6.skin, v6.pet, v6.monsters], [L.STATE_VERSION, "plain", null, null]);
 });

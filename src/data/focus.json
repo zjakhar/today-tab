@@ -1,0 +1,6 @@
+{
+  "minutes": [15, 25, 50],
+  "defaultMinutes": 25,
+  "bonusXp": 15,
+  "maxSessionsPerDay": 4
+}

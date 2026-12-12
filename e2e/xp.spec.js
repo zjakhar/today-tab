@@ -1,4 +1,4 @@
-import { test, expect, openNewTab, savedState, taskRow, readStorage, TODAY } from "./fixtures.js";
+import { test, expect, STATE_VERSION, openNewTab, savedState, taskRow, readStorage, TODAY } from "./fixtures.js";
 
 const level = (page) => page.locator("#level");
 
@@ -48,7 +48,7 @@ test.describe("XP and levels", () => {
     await expect
       .poll(async () => (await readStorage(page, "sync")).todayTab)
       .toMatchObject({
-        version: 6,
+        version: STATE_VERSION,
         day: { date: TODAY, tasks: [{ text: "Carry me" }] },
         game: { xp: 20, byCategory: { learning: 20 }, bankedDate: "2026-12-11" },
       });

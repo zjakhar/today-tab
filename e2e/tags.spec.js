@@ -1,4 +1,4 @@
-import { test, expect, openNewTab, savedState, addTask, taskTexts, taskRow, readStorage, TODAY } from "./fixtures.js";
+import { test, expect, STATE_VERSION, openNewTab, savedState, addTask, taskTexts, taskRow, readStorage, TODAY } from "./fixtures.js";
 
 const pills = async (page, text) => (await taskRow(page, text)).locator(".pill");
 
@@ -66,7 +66,7 @@ test.describe("priority and category", () => {
     await expect.poll(() => taskTexts(page)).toEqual(["Old task"]);
     await expect
       .poll(async () => (await readStorage(page, "sync")).todayTab)
-      .toMatchObject({ version: 6, day: { tasks: [{ text: "Old task", priority: 4, category: null }] } });
+      .toMatchObject({ version: STATE_VERSION, day: { tasks: [{ text: "Old task", priority: 4, category: null }] } });
   });
 
   test("data from a newer version is never overwritten: the page asks for an update", async ({ page }) => {

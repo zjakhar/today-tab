@@ -117,7 +117,7 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 ## v5: Integrations
 
 - **Todoist sync:** pull today's tasks and projects (projects map to bosses, subtasks to fights). Completing a task in either place updates both
-- **Focus timer:** a Pomodoro timer tied to a task, using `chrome.alarms` and notifications. Finishing a session gives bonus XP
+- [x] **Focus timer:** a Pomodoro timer tied to a task, using `chrome.alarms` and notifications. Finishing a session gives bonus XP (15, ×4 a day). 15, 25 or 50 minutes; a background service worker finishes the session even with no tab open; state version 7
 
 ---
 
