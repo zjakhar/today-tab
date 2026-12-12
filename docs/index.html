@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today Tab: your day on every new tab</title>
+  <meta name="description" content="Your top 3 tasks and today's calendar on every new tab, with XP, levels and an optional hero, pet or monster team. Free Chrome extension.">
+  <link rel="icon" href="store/icon128.png">
+  <style>
+    :root { --bg: #f6f5f1; --surface: #fff; --text: #1d1d1b; --muted: #6b6a65; --line: #e4e2db; --accent: #2f6f4f; --accent-soft: #e3efe8; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #161715; --surface: #1f201e; --text: #ecebe6; --muted: #a3a29b; --line: #34352f; --accent: #7cc39b; --accent-soft: #23362b; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 18px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--text); background: var(--bg); }
+    main { width: min(1040px, 100% - 40px); margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; padding: 28px 0; font-weight: 600; }
+    header img { width: 32px; height: 32px; }
+    header nav { margin-left: auto; display: flex; gap: 20px; font-weight: 400; font-size: 0.95rem; }
+    a { color: var(--accent); }
+    .hero { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: center; padding: 40px 0 64px; }
+    h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.02em; }
+    .lead { font-size: 1.2rem; color: var(--muted); margin: 0 0 28px; }
+    .cta { display: inline-block; background: var(--accent); color: var(--surface); text-decoration: none; font-weight: 600; padding: 12px 22px; border-radius: 10px; }
+    .cta-note { display: block; margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+    .shot { width: 100%; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 18px 50px rgb(0 0 0 / 0.12); display: block; }
+    section { padding: 56px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: 1.7rem; margin: 0 0 24px; letter-spacing: -0.01em; }
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+    .feature h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .feature p { margin: 0; color: var(--muted); font-size: 0.97rem; }
+    .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+    .modes figure { margin: 0; }
+    .modes figcaption { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+    video { width: 100%; border-radius: 14px; border: 1px solid var(--line); background: #000; display: block; }
+    .private p { max-width: 680px; color: var(--muted); }
+    footer { padding: 32px 0 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; display: flex; gap: 20px; }
+    @media (max-width: 820px) { .hero, .modes { grid-template-columns: 1fr; } .features { grid-template-columns: 1fr; } header nav { display: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="store/icon128.png" alt="">
+    <span>Today Tab</span>
+    <nav aria-label="Page"><a href="#features">Features</a><a href="#modes">Modes</a><a href="privacy.html">Privacy</a></nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Your day, on every new tab.</h1>
+      <p class="lead">Your top 3 tasks and today's calendar, where you'll see them many times a day. Finishing things earns XP, and big projects become bosses you beat one step at a time.</p>
+      <span class="cta">Free for Chrome</span>
+      <span class="cta-note">Coming soon to the Chrome Web Store.</span><!-- Once it is live: make .cta a link to the store page. -->
+    </div>
+    <img class="shot" src="store/1-today.png" alt="The Today Tab new-tab page: a hero badge with level and XP bar, the Top 3 tasks with priority and category tags, more tasks, a focus timer, and a boss fight for a project.">
+  </div>
+
+  <section id="features" aria-labelledby="features-heading">
+    <h2 id="features-heading">Plan the day. Then get it done.</h2>
+    <div class="features">
+      <div class="feature"><h3>Top 3 first</h3><p>Pick the three things that matter. Up to seven more go below. Drag to reorder; unfinished tasks carry over.</p></div>
+      <div class="feature"><h3>Your calendar, too</h3><p>Today's events from Google Calendar and Outlook, read-only, next to your tasks.</p></div>
+      <div class="feature"><h3>Todoist sync</h3><p>Today's Todoist tasks come in. Check them off in either place. Import a Todoist project as a boss.</p></div>
+      <div class="feature"><h3>XP and streaks</h3><p>Every task earns XP, by priority. Finish your Top 3 to keep your streak and earn bonuses.</p></div>
+      <div class="feature"><h3>Projects as bosses</h3><p>Break a project into steps. Each one you finish deals damage. Beat it for bonus XP and loot.</p></div>
+      <div class="feature"><h3>Focus timer</h3><p>15, 25 or 50 minutes on one task, with a notification at the end and bonus XP for finishing.</p></div>
+    </div>
+  </section>
+
+  <section id="modes" aria-labelledby="modes-heading">
+    <h2 id="modes-heading">Make it a game, or don't.</h2>
+    <div class="modes">
+      <figure><img class="shot" src="store/3-hero.png" alt="A hero character sheet with class, five stats, titles and loot."><figcaption><strong>Hero:</strong> a character with a class, stats that grow with what you do, titles and loot.</figcaption></figure>
+      <figure><img class="shot" src="store/4-monsters.png" alt="A team of original creatures, one active, and an egg about to hatch."><figcaption><strong>Monster:</strong> raise a team of original creatures that evolve as you beat bosses.</figcaption></figure>
+      <figure><img class="shot" src="store/2-projects.png" alt="Projects as bosses, each with an HP bar and steps that deal damage."><figcaption><strong>Bosses:</strong> projects with HP. Harder steps hit harder.</figcaption></figure>
+      <figure><img class="shot" src="store/5-focus.png" alt="Plain mode: tasks, a running focus timer and a project with a progress bar."><figcaption><strong>Plain:</strong> just XP and levels, with projects as progress bars. There's a pet mode too.</figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="demo-heading">
+    <h2 id="demo-heading">See it in 20 seconds</h2>
+    <video src="store/demo.webm" poster="store/1-today.png" controls muted playsinline preload="metadata" aria-label="Demo: adding a task, finishing the Top 3, and beating a boss"></video>
+  </section>
+
+  <section class="private" aria-labelledby="private-heading">
+    <h2 id="private-heading">Private by design</h2>
+    <p>No account, no server, no ads, no analytics. Your tasks sync between your computers through Chrome's own sync. Calendar and Todoist connections are optional, and their tokens stay on your computer. <a href="privacy.html">Read the privacy policy</a>.</p>
+  </section>
+
+  <footer><span>Today Tab</span><a href="privacy.html">Privacy policy</a></footer>
+</main>
+</body>
+</html>

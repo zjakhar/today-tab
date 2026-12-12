@@ -123,10 +123,10 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ## v6: Ship it
 
-- Publish to the Chrome Web Store (one-time $5 developer fee)
-- Privacy policy (required, especially once it uses OAuth)
-- **Money model ideas:** the core game stays free. Paid extras could be skin packs, creature packs or cosmetic gear
-- Landing page and a short demo video
+- [ ] Publish to the Chrome Web Store (one-time $5 developer fee). Ready to upload: `npm run package` builds the zip (no `key`), and `docs/store/listing.md` has the listing, permission justifications and the steps left for the account owner
+- [x] Privacy policy (required, especially once it uses OAuth): `docs/privacy.md` and `docs/privacy.html`, ready to host. Needs a contact email
+- [x] **Money model ideas:** the core game stays free. Paid extras could be skin packs, creature packs or cosmetic gear (`docs/monetization.md`)
+- [x] Landing page and a short demo video: `docs/index.html`, `docs/store/demo.webm` and five 1280×800 store screenshots (`npm run store-assets`)
 
 ---
 

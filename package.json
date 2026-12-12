@@ -8,7 +8,9 @@
     "test:e2e": "playwright test",
     "test:all": "npm test && npm run test:e2e",
     "screenshots": "playwright test --config playwright.screenshots.config.js",
-    "icons": "playwright test -c playwright.icons.config.js"
+    "icons": "playwright test -c playwright.icons.config.js",
+    "package": "node scripts/package.js",
+    "store-assets": "node -e \"process.env.STORE='1';require('child_process').execSync('npx playwright test -c playwright.screenshots.config.js',{stdio:'inherit',env:process.env})\""
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"

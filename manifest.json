@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Today Tab",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "description": "Your top 3 tasks and today's calendar, on every new tab.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApUg8PH/oxa1ueWNDfLdZ+s7WsCNDXYV7PBkoZW6MrAxYJYzaIOAop+nZKb7vMFKcuVuF0mk2/vUggvpDgCBLbW/X6Jkk4+U4AWxD1jUqgwjDr1nmDLRb79Ig+3t2IXVFBR2eQkpci+DxU2AeB/IKU/7IJlZnLgBjngLeN1gXk3MNxw4OtkkAVSmOiIAvN6uC8HTHLQyGYlL8SxUOSY8T27dHlc1w3CfnXW+DZ/PhEYqXxKU9exceC99Y3gUBrQBFCvOWb7SIdMN7Lxu6vjIMuO13xXQMYz+/7MVA7K+XKNJu1ADpSaDLvIQJma3r3Evh69+lAOGHKOXB9yJhIuBrLwIDAQAB",
   "icons": {
