@@ -3,7 +3,7 @@
 // sample data, at a fixed date and time, so the images can be regenerated whenever the UI changes.
 
 import { test } from "@playwright/test";
-import { launchWithExtension, openNewTab, savedState, taskRow, at, NOW, TODAY, HERO_URL } from "../e2e/fixtures.js";
+import { launchWithExtension, openNewTab, savedState, taskRow, at, NOW, TODAY, HERO_URL, EXTENSION_ID } from "../e2e/fixtures.js";
 
 const OUT = "docs/screenshots";
 
@@ -26,14 +26,23 @@ const SAMPLE = {
       { text: "Reply to landlord", category: "social" },
     ],
     completedDays: ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
-    game: { xp: 520, byCategory: { fitness: 180, learning: 140, planning: 90, social: 60, health: 50 }, tasksDone: 34, bankedDate: "2026-12-11" },
+    game: { xp: 520, byCategory: { fitness: 180, learning: 140, planning: 90, social: 60, health: 50 }, tasksDone: 34, bossesDefeated: 1, loot: ["round-glasses"], bankedDate: "2026-12-11" },
     hero: {
       name: "Rowan",
       classId: "scholar",
       look: { skin: "#d19f7a", hair: "curly", hairColor: "#2b2220" },
-      titles: ["first-step", "steady-hand"],
+      titles: ["first-step", "steady-hand", "giant-slayer"],
       activeTitle: "steady-hand",
+      equipped: { face: "round-glasses" },
     },
+    projects: [
+      { id: "portfolio", name: "Launch my portfolio site", category: "learning", bossType: "wyrm", createdOn: "2026-12-01",
+        steps: [{ text: "Pick a domain", done: true }, { text: "Write the about page", priority: 2, done: true },
+          { text: "Design the project cards", priority: 1 }, { text: "Deploy to Netlify", priority: 3 }] },
+      { id: "garage", name: "Clear out the garage", category: "health", bossType: "behemoth", createdOn: "2026-12-02", touchedOn: "2026-12-08",
+        steps: [{ text: "Sort boxes", priority: 2 }, "Donate old bikes", { text: "Sweep and reorganize", priority: 3 }] },
+    ],
+    trophies: [{ name: "File taxes", bossType: "golem", defeatedOn: "2026-12-05", hp: 75 }],
   }),
   todayTabCalendar: {
     outlook: {
@@ -165,4 +174,15 @@ test("system messages", async () => {
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${OUT}/system-messages.png`, clip: { x: 300, y: 0, width: 600, height: 300 } });
   await context.close();
+});
+
+test("projects page", async () => {
+  for (const colorScheme of ["light", "dark"]) {
+    const { context, page } = await open({ colorScheme });
+    await page.goto(`chrome-extension://${EXTENSION_ID}/projects.html`);
+    await page.locator(".boss").first().waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot({ path: `${OUT}/projects${colorScheme === "dark" ? "-dark" : ""}.png`, fullPage: true, animations: "disabled" });
+    await context.close();
+  }
 });

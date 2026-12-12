@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects · Today</title>
+  <link rel="stylesheet" href="newtab.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="projects.css">
+  <script type="module" src="src/projects-page.js"></script>
+</head>
+<body>
+  <main class="hero-page projects-page">
+    <a class="back-link" href="newtab.html">← Back to today</a>
+
+    <p id="update-notice" class="update-notice" role="alert" hidden>
+      Your data was saved by a newer version of Today Tab on another computer. Update or reload this
+      extension at <code>chrome://extensions</code> to see it. Nothing will be changed until then.
+    </p>
+
+    <div id="projects-content">
+      <h1>Projects</h1>
+      <p class="form-intro">
+        Every project is a boss. Break it into steps: each step you finish deals damage, and harder
+        steps (p1–p3) hit harder. Beat the boss for bonus XP and a piece of loot. Put a step on
+        today's list with <strong>+ Today</strong> to earn its task XP as well.
+      </p>
+
+      <form id="new-project" class="new-project">
+        <label class="visually-hidden" for="project-name">New project</label>
+        <input id="project-name" type="text" maxlength="60" autocomplete="off"
+               placeholder="New project, e.g. Launch my portfolio #learning">
+        <button class="primary" type="submit">Add boss</button>
+      </form>
+      <p id="project-limit" class="sheet-note" hidden></p>
+
+      <section aria-labelledby="bosses-heading">
+        <h2 id="bosses-heading" class="visually-hidden">Active bosses</h2>
+        <p id="no-projects" class="empty-note" hidden>No bosses yet. Add a project above to summon one.</p>
+        <ul id="bosses" class="bosses"></ul>
+      </section>
+
+      <section class="trophy-section" aria-labelledby="trophies-heading">
+        <h2 id="trophies-heading">Trophies <span id="trophy-count" class="titles-count"></span></h2>
+        <p id="no-trophies" class="sheet-note">Defeated bosses are kept here.</p>
+        <ul id="trophies" class="trophies"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

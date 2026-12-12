@@ -1,0 +1,27 @@
+{
+  "limits": { "projects": 6, "steps": 25, "nameLength": 60, "stepLength": 100, "trophies": 50 },
+  "reward": { "baseXp": 50, "xpPerHp": 1 },
+  "rageDays": 3,
+  "bossTypes": [
+    { "id": "golem", "name": "Stone Golem", "color": "#8a8f98", "horns": false, "eyes": 1 },
+    { "id": "wyrm", "name": "Ember Wyrm", "color": "#c4532f", "horns": true, "eyes": 2 },
+    { "id": "specter", "name": "Hollow Specter", "color": "#7f7fc9", "horns": false, "eyes": 2 },
+    { "id": "behemoth", "name": "Moss Behemoth", "color": "#5f8f4e", "horns": true, "eyes": 3 },
+    { "id": "kraken", "name": "Ink Kraken", "color": "#3f6f8f", "horns": false, "eyes": 3 },
+    { "id": "colossus", "name": "Brass Colossus", "color": "#b58a3a", "horns": true, "eyes": 1 }
+  ],
+  "encounters": [
+    "Inbox Imp", "Dust Bunny", "Paper Goblin", "Snooze Sprite", "Clutter Crab",
+    "Errand Wisp", "Todo Toad", "Laundry Lurker", "Deadline Bat", "Sticky-Note Slime"
+  ],
+  "loot": [
+    { "id": "gilded-crown", "name": "Gilded Crown", "slot": "head" },
+    { "id": "pointed-hat", "name": "Starry Pointed Hat", "slot": "head" },
+    { "id": "laurel", "name": "Laurel Wreath", "slot": "head" },
+    { "id": "headband", "name": "Red Headband", "slot": "head" },
+    { "id": "round-glasses", "name": "Round Glasses", "slot": "face" },
+    { "id": "monocle", "name": "Brass Monocle", "slot": "face" },
+    { "id": "scarf", "name": "Woolen Scarf", "slot": "neck" },
+    { "id": "medal", "name": "Champion's Medal", "slot": "neck" }
+  ]
+}

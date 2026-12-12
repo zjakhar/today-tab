@@ -19,7 +19,7 @@ test("hero.json is consistent: stats match categories, classes and titles are va
   assert.equal(new Set(ids).size, ids.length);
   for (const t of H.TITLES) {
     const w = t.when;
-    const ok = [w.tasks, w.level, w.streak].some(Number.isInteger) || (H.STATS.some((s) => s.id === w.stat) && Number.isInteger(w.min));
+    const ok = [w.tasks, w.level, w.streak, w.bosses].some(Number.isInteger) || (H.STATS.some((s) => s.id === w.stat) && Number.isInteger(w.min));
     assert.ok(ok, `${t.id} has a condition`);
   }
 });
@@ -36,7 +36,7 @@ test("the class's stat starts 2 higher; everything else starts at 1", () => {
 });
 
 test("createHero validates name, class and look", () => {
-  assert.deepEqual(H.createHero({ ...fields, name: "  Ash  " }), { name: "Ash", classId: "scholar", look, titles: [], activeTitle: null });
+  assert.deepEqual(H.createHero({ ...fields, name: "  Ash  " }), { name: "Ash", classId: "scholar", look, titles: [], activeTitle: null, equipped: {} });
   assert.equal(H.createHero({ ...fields, name: "   " }), null);
   assert.equal(H.createHero({ ...fields, name: "x".repeat(H.NAME_MAX + 1) }), null);
   assert.equal(H.createHero({ ...fields, classId: "pirate" }), null);
@@ -135,10 +135,10 @@ test("isValidState rejects a bad hero", () => {
   assert.equal(L.isValidState({ ...good, hero: undefined }), false);
 });
 
-test("v3 data migrates to v4: tasks counted from zero, no hero", () => {
+test("v3 data migrates: tasks counted from zero, no hero", () => {
   const v3 = { version: 3, day: { date: DAY, tasks: [] }, completedDays: [], game: { xp: 300, byCategory: { social: 30 }, bankedDate: "2026-12-11" } };
   const v4 = L.migrate(v3, DAY);
-  assert.equal(v4.version, 4);
-  assert.deepEqual(v4.game, { xp: 300, byCategory: { social: 30 }, tasksDone: 0, bankedDate: "2026-12-11" });
+  assert.equal(v4.version, L.STATE_VERSION);
+  assert.deepEqual(v4.game, { xp: 300, byCategory: { social: 30 }, tasksDone: 0, bossesDefeated: 0, loot: [], bankedDate: "2026-12-11" });
   assert.equal(v4.hero, null);
 });

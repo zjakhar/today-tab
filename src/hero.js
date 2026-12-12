@@ -3,6 +3,7 @@
 // All content is data: src/data/hero.json.
 
 import HERO from "./data/hero.json" with { type: "json" };
+import { SLOTS, lootInfo } from "./bosses.js";
 
 export const STATS = HERO.stats;
 export const CLASSES = HERO.classes;
@@ -41,6 +42,7 @@ export function meetsTitle(title, p) {
   if (w.level !== undefined) return p.level >= w.level;
   if (w.streak !== undefined) return p.streak >= w.streak;
   if (w.stat !== undefined) return (p.stats[w.stat] ?? 0) >= w.min;
+  if (w.bosses !== undefined) return (p.bosses ?? 0) >= w.bosses;
   return false;
 }
 
@@ -52,7 +54,7 @@ export function newTitles(hero, progress) {
 
 /** A hero from the creation form. Returns null if anything is invalid. */
 export function createHero({ name, classId, look }) {
-  const hero = { name: String(name ?? "").trim(), classId, look: { ...look }, titles: [], activeTitle: null };
+  const hero = { name: String(name ?? "").trim(), classId, look: { ...look }, titles: [], activeTitle: null, equipped: {} };
   return isValidHero(hero) ? hero : null;
 }
 
@@ -65,7 +67,11 @@ export function isValidHero(hero) {
   for (const part of Object.keys(LOOK)) if (!LOOK[part].includes(look[part])) return false;
   if (!Array.isArray(hero.titles) || !hero.titles.every((id) => TITLE_IDS.has(id))) return false;
   if (new Set(hero.titles).size !== hero.titles.length) return false;
-  return hero.activeTitle === null || hero.titles.includes(hero.activeTitle);
+  if (hero.activeTitle !== null && !hero.titles.includes(hero.activeTitle)) return false;
+  // Loot worn, by slot: { head: "gilded-crown" }. (Whether it's owned is checked against game.loot.)
+  const eq = hero.equipped;
+  if (eq === null || typeof eq !== "object" || Array.isArray(eq)) return false;
+  return Object.entries(eq).every(([slot, id]) => SLOTS.includes(slot) && lootInfo(id)?.slot === slot);
 }
 
 /**

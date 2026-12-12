@@ -2,8 +2,9 @@
 // Same data as the new tab page, through the same logic.js and storage.js.
 
 import * as logic from "./logic.js";
-import * as storage from "./storage.js";
 import * as xp from "./xp.js";
+import * as bosses from "./bosses.js";
+import { startPage } from "./page-state.js";
 import * as hero from "./hero.js";
 import { portrait } from "./portrait.js";
 
@@ -11,25 +12,9 @@ const $ = (id) => document.getElementById(id);
 const HAIR_NAMES = { short: "Short", long: "Long", curly: "Curly", bun: "Bun", buzz: "Buzz cut", none: "None" };
 const HAIR_COLOR_NAMES = ["Black", "Dark brown", "Copper", "Blonde", "Silver", "Red"];
 
-let state;
-let readOnly = false;
 let editing = false;
 let draft = null; // the form's current choices: { name, classId, look }
 
-function enterReadOnly() {
-  readOnly = true;
-  storage.lock();
-  $("hero-form").hidden = true;
-  $("sheet").hidden = true;
-  $("update-notice").hidden = false;
-}
-
-async function commit(next) {
-  if (readOnly || next === state) return;
-  state = logic.unlockTitles(next);
-  render();
-  await storage.save(state);
-}
 
 // ---- Form ----
 
@@ -80,9 +65,9 @@ function classCard(c) {
 }
 
 function renderForm() {
-  $("form-heading").textContent = state.hero ? "Edit your hero" : "Create your hero";
-  $("save-hero").textContent = state.hero ? "Save changes" : "Create hero";
-  $("cancel-edit").hidden = !state.hero;
+  $("form-heading").textContent = page.state.hero ? "Edit your hero" : "Create your hero";
+  $("save-hero").textContent = page.state.hero ? "Save changes" : "Create hero";
+  $("cancel-edit").hidden = !page.state.hero;
   $("hero-name").value = draft.name;
 
   const pick = (fn) => (value) => {
@@ -126,7 +111,7 @@ function setupForm() {
     }
     $("hero-name").removeAttribute("aria-invalid");
     editing = false;
-    commit(logic.saveHero(state, draft));
+    commit(logic.saveHero(page.state, draft));
     $("edit-hero").focus();
   });
   $("cancel-edit").addEventListener("click", () => {
@@ -136,12 +121,12 @@ function setupForm() {
   });
   $("edit-hero").addEventListener("click", () => {
     editing = true;
-    draft = structuredClone({ name: state.hero.name, classId: state.hero.classId, look: state.hero.look });
+    draft = structuredClone({ name: page.state.hero.name, classId: page.state.hero.classId, look: page.state.hero.look });
     render();
     $("hero-name").focus();
   });
   $("active-title").addEventListener("change", (e) => {
-    commit(logic.setActiveTitle(state, e.target.value || null));
+    commit(logic.setActiveTitle(page.state, e.target.value || null));
   });
 }
 
@@ -175,11 +160,11 @@ function statRow(stat, value, categoryXp) {
 }
 
 function renderSheet() {
-  const h = state.hero;
-  const p = logic.heroProgress(state);
+  const h = page.state.hero;
+  const p = logic.heroProgress(page.state);
   const info = xp.levelInfo(p.xp);
   const c = hero.classInfo(h.classId);
-  const catXp = logic.categoryXp(state);
+  const catXp = logic.categoryXp(page.state);
 
   $("sheet-portrait").replaceChildren(portrait(h, 120));
   $("hero-heading").textContent = h.name;
@@ -203,7 +188,7 @@ function renderSheet() {
   const record = [
     ["Tasks finished", p.tasksDone],
     ["Current streak", `${p.streak} ${p.streak === 1 ? "day" : "days"}`],
-    ["Top 3 days", state.completedDays.length],
+    ["Top 3 days", page.state.completedDays.length],
     ["Total XP", p.xp],
   ];
   $("record").replaceChildren(
@@ -215,6 +200,8 @@ function renderSheet() {
       return [dt, dd];
     })
   );
+
+  renderLoot();
 
   $("titles-count").textContent = `${h.titles.length} of ${hero.TITLES.length}`;
   $("titles").replaceChildren(
@@ -233,9 +220,40 @@ function renderSheet() {
   );
 }
 
+const SLOT_NAMES = { head: "Head", face: "Face", neck: "Neck" };
+
+function renderLoot() {
+  const owned = page.state.game.loot;
+  const equipped = page.state.hero.equipped;
+  $("loot-count").textContent = `${owned.length} of ${bosses.LOOT.length}`;
+  $("loot-empty").hidden = owned.length > 0;
+  $("loot").replaceChildren(
+    ...owned.map((id) => {
+      const item = bosses.lootInfo(id);
+      const worn = equipped[item.slot] === id;
+      const li = document.createElement("li");
+      li.className = "loot-item" + (worn ? " worn" : "");
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const slot = document.createElement("span");
+      slot.textContent = SLOT_NAMES[item.slot];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = worn ? "Take off" : "Wear";
+      button.setAttribute("aria-label", `${worn ? "Take off" : "Wear"} ${item.name}`);
+      button.addEventListener("click", () => {
+        commit(logic.equipItem(page.state, item.slot, worn ? null : id));
+        document.querySelector(`.loot-item button[aria-label$="${CSS.escape(item.name)}"]`)?.focus();
+      });
+      li.append(name, slot, button);
+      return li;
+    })
+  );
+}
+
 function render() {
-  if (readOnly) return;
-  const showForm = !state.hero || editing;
+  if (page.readOnly) return;
+  const showForm = !page.state.hero || editing;
   $("hero-form").hidden = !showForm;
   $("sheet").hidden = showForm;
   if (showForm) {
@@ -247,27 +265,13 @@ function render() {
   }
 }
 
-async function init() {
-  storage.onNewerVersion(enterReadOnly);
-  const stored = await storage.load();
-  if (logic.isNewerVersion(stored)) return enterReadOnly();
-
-  state = logic.migrate(stored);
-  const today = logic.startDay(state, logic.dateKey());
-  state = null;
-  commit(today);
-  setupForm();
-
-  storage.onExternalChange((incoming) => {
-    if (readOnly) return;
-    if (logic.isNewerVersion(incoming)) return enterReadOnly();
-    state = logic.migrate(incoming);
-    if (!editing && !document.activeElement?.closest?.("form")) render();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) storage.flush();
-  });
-  window.addEventListener("pagehide", () => storage.flush());
-}
-
-init();
+const page = startPage({
+  render,
+  isBusy: () => editing || Boolean(document.activeElement?.closest?.("form")),
+  onReadOnly: () => {
+    $("hero-form").hidden = true;
+    $("sheet").hidden = true;
+  },
+});
+const commit = (next) => page.commit(next);
+page.ready.then(() => !page.readOnly && setupForm());

@@ -7,6 +7,8 @@ import * as xp from "./xp.js";
 import * as hero from "./hero.js";
 import { portrait } from "./portrait.js";
 import { showSystemMessages } from "./popups.js";
+import * as bosses from "./bosses.js";
+import { bossArt } from "./boss-art.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
 
 const els = {
@@ -27,6 +29,8 @@ const els = {
   xpGain: document.getElementById("xp-gain"),
   heroBadge: document.getElementById("hero-badge"),
   createHero: document.getElementById("create-hero"),
+  bossFights: document.getElementById("boss-fights"),
+  bossList: document.getElementById("boss-list"),
 };
 
 let state;
@@ -288,10 +292,10 @@ function taskRow(task) {
   check.setAttribute("aria-label", `Mark "${task.text}" done`);
   check.addEventListener("change", () => {
     const next = logic.unlockTitles(logic.toggleTask(state, task.id));
-    if (state.hero) {
-      // Hero mode: LitRPG system messages (XP, level up, stat points, titles).
-      showSystemMessages(hero.progressEvents(logic.heroProgress(state), logic.heroProgress(next)));
-    } else {
+    // System messages: boss hits and defeats always; in Hero mode also encounters, XP, levels,
+    // stats and titles. Without a hero, XP shows as the small note by the bar instead.
+    showSystemMessages(logic.systemMessages(state, next, task.id));
+    if (!state.hero) {
       showXpGain(logic.totalXp(state), logic.totalXp(next), logic.todayXp(next).topThree > logic.todayXp(state).topThree);
     }
     commit(next);
@@ -323,7 +327,18 @@ function taskRow(task) {
 
   const remove = iconButton("remove", "×", `Remove "${task.text}"`, () => commit(logic.removeTask(state, task.id)));
 
-  li.append(handle, check, text, tagsButton(task), remove);
+  const parts = [handle, check, text];
+  const project = task.stepRef && state.projects.find((p) => p.id === task.stepRef.split(":")[0]);
+  if (project) {
+    const mark = document.createElement("span");
+    mark.className = "step-mark";
+    mark.textContent = "⚔";
+    mark.title = `A step of "${project.name}": finishing it hits the boss`;
+    mark.setAttribute("aria-label", `Step of ${project.name}`);
+    mark.setAttribute("role", "img");
+    parts.push(mark);
+  }
+  li.append(...parts, tagsButton(task), remove);
   if (openMenuTaskId === task.id) {
     li.classList.add("menu-open");
     li.append(tagMenu(task));
@@ -406,10 +421,39 @@ function render() {
   renderCalendar(); // event "+" buttons depend on which events are already on the list
 
   renderLevel();
+  renderBosses();
 
   const days = logic.streak(state);
   els.streak.textContent = days === 0 ? "Start a streak today" : `${days}-day streak`;
   els.streak.classList.toggle("active", days > 0);
+}
+
+/** Active bosses, compact: art, name, HP. Hidden until the first project. */
+function renderBosses() {
+  const { projects } = state;
+  els.bossFights.hidden = projects.length === 0;
+  els.bossList.replaceChildren(
+    ...projects.map((p) => {
+      const hp = bosses.bossHp(p);
+      const raging = bosses.isRaging(p, state.day.date);
+      const li = document.createElement("li");
+      li.className = "boss-line" + (raging ? " raging" : "");
+      const name = document.createElement("a");
+      name.href = "projects.html";
+      name.className = "boss-line-name";
+      name.textContent = p.name;
+      const bar = document.createElement("progress");
+      bar.className = "hp-bar";
+      bar.max = Math.max(hp.max, 1);
+      bar.value = hp.current;
+      bar.setAttribute("aria-label", `${p.name}: ${hp.current} of ${hp.max} HP left${raging ? ", restless" : ""}`);
+      const text = document.createElement("span");
+      text.className = "hp-text";
+      text.textContent = raging ? `${hp.current} HP · restless` : `${hp.current} HP`;
+      li.append(bossArt(p.bossType, { size: 30, raging }), name, bar, text);
+      return li;
+    })
+  );
 }
 
 function renderLevel() {

@@ -56,6 +56,7 @@ test.describe("Hero mode", () => {
 
     // 80 → 110 XP (level 2); learning 80 → 110 (INT 3 → 4); first task ever.
     await expect(page.locator(".system-msg")).toHaveText([
+      /^\[.+ defeated\]$/, // a random weak "encounter" for a plain task
       "[+30 XP]",
       "[Level Up! You are now Level 2]",
       "[INT +1]",
@@ -66,7 +67,7 @@ test.describe("Hero mode", () => {
 
     // Unchecking is quiet, and the title stays.
     await (await taskRow(page, "Read chapter")).getByRole("checkbox").uncheck();
-    await expect(page.locator(".system-msg")).toHaveCount(4);
+    await expect(page.locator(".system-msg")).toHaveCount(5);
     await page.reload();
     await expect.poll(async () => (await readStorage(page, "sync")).todayTab.hero.titles).toEqual(["first-step"]);
   });

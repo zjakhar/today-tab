@@ -83,12 +83,14 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ## v3: Projects as bosses
 
-- A **project** is a boss with an HP bar
-- Each **step** (subtask) is a fight. Checking it off deals damage
-- Damage scales with how hard the step is (set by me, or by priority)
-- Beating the boss gives a big XP reward plus loot (cosmetics, titles, items)
-- Small daily tasks are random weak "encounters"
-- A boss gets a "rage" warning if it hasn't been touched in X days, as a gentle nudge rather than a penalty
+- [x] A **project** is a boss with an HP bar (`projects.html`, plus a "Boss fights" summary on the new tab). Six original boss types, drawn in SVG
+- [x] Each **step** (subtask) is a fight. Checking it off deals damage
+- [x] Damage scales with how hard the step is: P1 30, P2 20, P3 10, easy 5 (the same numbers as task XP). HP is the total
+- [x] Beating the boss gives XP (50 + its HP, into the project's category) plus loot: 8 wearable items for the hero (head, face, neck), boss titles (Giant Slayer, Boss Hunter, Legend), and a trophy
+- [x] **+ Today** puts a step on today's list; checking it off there hits the boss and earns task XP too
+- [x] Small daily tasks are random weak "encounters" (`[Inbox Imp defeated]`) in Hero mode
+- [x] A boss untouched for 3 days is "restless": a red glow and a nudge, never a penalty
+- [x] Saved state is version 5. Each project is its own sync item (sync allows 8 KB per item, 100 KB in all), with trophies in another. Limits: 6 active bosses, 25 steps each, 50 trophies kept
 
 ---
 

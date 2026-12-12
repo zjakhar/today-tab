@@ -43,7 +43,7 @@ test("levels get steeper: 100 XP to level 2, 283 more to level 3", () => {
 test("bankDay adds a day once, and never an earlier day", () => {
   const earned = { total: 40, byCategory: { social: 40 }, count: 2 };
   const g1 = X.bankDay(X.createGame(), "2026-12-11", earned);
-  assert.deepEqual(g1, { xp: 40, byCategory: { social: 40 }, tasksDone: 2, bankedDate: "2026-12-11" });
+  assert.deepEqual(g1, { xp: 40, byCategory: { social: 40 }, tasksDone: 2, bossesDefeated: 0, loot: [], bankedDate: "2026-12-11" });
   assert.equal(X.bankDay(g1, "2026-12-11", earned), g1);
   assert.equal(X.bankDay(g1, "2026-12-10", earned), g1);
   assert.equal(X.bankDay(g1, DAY, earned).xp, 80);
@@ -94,7 +94,7 @@ test("at midnight the day's XP is banked and finished tasks are cleared", () => 
   assert.equal(before, 55);
 
   s = L.startDay(s, DAY);
-  assert.deepEqual(s.game, { xp: 55, byCategory: { learning: 25 }, tasksDone: 3, bankedDate: "2026-12-11" });
+  assert.deepEqual(s.game, { xp: 55, byCategory: { learning: 25 }, tasksDone: 3, bossesDefeated: 0, loot: [], bankedDate: "2026-12-11" });
   assert.equal(L.totalXp(s), 55); // nothing lost, nothing counted twice
   assert.deepEqual(s.day.tasks.map((t) => t.text), ["d"]);
   assert.equal(L.startDay(s, DAY), s);
@@ -133,6 +133,6 @@ test("v2 data migrates to the current version with XP at zero", () => {
   const v2 = { version: 2, day: { date: DAY, tasks: [] }, completedDays: ["2026-12-11"] };
   const v3 = L.migrate(v2, DAY);
   assert.equal(v3.version, L.STATE_VERSION);
-  assert.deepEqual(v3.game, { xp: 0, byCategory: {}, tasksDone: 0, bankedDate: null });
+  assert.deepEqual(v3.game, { xp: 0, byCategory: {}, tasksDone: 0, bossesDefeated: 0, loot: [], bankedDate: null });
   assert.deepEqual(v3.completedDays, ["2026-12-11"]);
 });

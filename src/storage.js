@@ -1,9 +1,10 @@
 // Storage for Today Tab.
 //
 // - Task state → chrome.storage.sync, so it follows the user to every computer signed into Chrome
-//   (without Chrome sync it simply stays on this device). It's stored as two items, because sync
-//   caps each item at 8 KB: "todayTab" = { version, day } and "todayTabHistory" = { completedDays }.
-//   The rest of the app only ever sees the one combined state object.
+//   (without Chrome sync it simply stays on this device). Sync caps each item at 8 KB (and all
+//   items together at 100 KB), so the state is split: "todayTab" = everything small (version, day,
+//   game, hero), "todayTabHistory" = { completedDays }, "todayTabTrophies" = { trophies }, and one
+//   "todayTabP:<id>" item per project. The rest of the app only ever sees one combined state object.
 // - Calendar cache and Outlook tokens → chrome.storage.local. The cache is derived, per-device data;
 //   the tokens must never leave this device.
 //
@@ -12,10 +13,17 @@
 
 const STATE_KEY = "todayTab";
 const HISTORY_KEY = "todayTabHistory";
+const TROPHIES_KEY = "todayTabTrophies";
+const PROJECT_PREFIX = "todayTabP:";
 const CALENDAR_KEY = "todayTabCalendar";
 const OUTLOOK_AUTH_KEY = "todayTabOutlookAuth";
 
 export const SYNC_QUOTA_BYTES_PER_ITEM = 8192; // chrome.storage.sync.QUOTA_BYTES_PER_ITEM
+export const SYNC_QUOTA_BYTES = 102_400; // chrome.storage.sync.QUOTA_BYTES, all items together
+
+/** Is this sync key part of the task state? */
+export const isStateKey = (key) =>
+  key === STATE_KEY || key === HISTORY_KEY || key === TROPHIES_KEY || key.startsWith(PROJECT_PREFIX);
 export const SAVE_DELAY_MS = 300;
 const RETRY_DELAY_MS = 5_000;
 
@@ -25,8 +33,12 @@ const hasChrome = typeof chrome !== "undefined" && Boolean(chrome.storage?.sync)
 
 /** One state object → the sync items it's stored as. */
 export function toSyncItems(state) {
-  const { completedDays, ...rest } = state;
-  return { [STATE_KEY]: rest, [HISTORY_KEY]: { completedDays } };
+  const { completedDays, trophies, projects, ...rest } = state;
+  const items = { [STATE_KEY]: rest, [HISTORY_KEY]: { completedDays } };
+  // Before v5 there were no projects or trophies: don't write empty items for them.
+  if (trophies) items[TROPHIES_KEY] = { trophies };
+  for (const p of projects ?? []) items[PROJECT_PREFIX + p.id] = p;
+  return items;
 }
 
 /**
@@ -37,7 +49,15 @@ export function fromSyncItems(items) {
   const main = items?.[STATE_KEY];
   if (!main) return undefined;
   const completedDays = items[HISTORY_KEY]?.completedDays ?? main.completedDays ?? [];
-  return { ...main, completedDays };
+  const state = { ...main, completedDays };
+  if (main.version >= 5) {
+    state.trophies = items[TROPHIES_KEY]?.trophies ?? [];
+    state.projects = Object.entries(items)
+      .filter(([key]) => key.startsWith(PROJECT_PREFIX))
+      .map(([, p]) => p)
+      .sort((a, b) => (a.createdOn ?? "").localeCompare(b.createdOn ?? "") || String(a.id).localeCompare(String(b.id)));
+  }
+  return state;
 }
 
 /** Bytes an item counts against the per-item quota: its key plus its JSON value. */
@@ -66,19 +86,29 @@ export const saveOutlookAuth = (auth) => writeLocal(OUTLOOK_AUTH_KEY, auth);
 // ---- Synced task state ----
 
 async function readSync() {
-  if (hasChrome) return chrome.storage.sync.get([STATE_KEY, HISTORY_KEY]);
-  const items = {};
-  for (const key of [STATE_KEY, HISTORY_KEY]) {
-    const raw = localStorage.getItem(key);
-    if (raw) items[key] = JSON.parse(raw);
+  let items = {};
+  if (hasChrome) {
+    const all = await chrome.storage.sync.get(null);
+    for (const [key, value] of Object.entries(all)) if (isStateKey(key)) items[key] = value;
+  } else {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (isStateKey(key)) items[key] = JSON.parse(localStorage.getItem(key));
+    }
   }
+  knownProjectKeys = new Set(Object.keys(items).filter((k) => k.startsWith(PROJECT_PREFIX)));
   return items;
 }
+
+// Project items in sync as far as this tab knows, so a save can remove the item of a project that
+// was deleted or defeated. Updated on every read and write.
+let knownProjectKeys = new Set();
 
 // What we wrote recently, so onChanged can tell our own writes (echoed back to us) from
 // changes made in another tab or on another computer.
 const recentWrites = [];
-const fingerprint = (items) => JSON.stringify([items[STATE_KEY], items[HISTORY_KEY]]);
+const fingerprint = (items) =>
+  JSON.stringify(Object.keys(items).filter(isStateKey).sort().map((k) => [k, items[k]]));
 
 // Set once sync holds data from a newer version of the extension. From then on nothing is
 // written, so this (older) copy can never overwrite it. See onNewerVersion.
@@ -123,7 +153,14 @@ function writeSync(state) {
   const items = toSyncItems(state);
   recentWrites.push(fingerprint(items));
   if (recentWrites.length > 5) recentWrites.shift();
-  if (hasChrome) return chrome.storage.sync.set(items);
+  const stale = [...knownProjectKeys].filter((k) => !(k in items));
+  knownProjectKeys = new Set(Object.keys(items).filter((k) => k.startsWith(PROJECT_PREFIX)));
+  if (hasChrome) {
+    // Remove first: if both changes arrive at another tab, it never sees a deleted project come back.
+    const removed = stale.length ? chrome.storage.sync.remove(stale) : Promise.resolve();
+    return removed.then(() => chrome.storage.sync.set(items));
+  }
+  for (const key of stale) localStorage.removeItem(key);
   for (const [key, value] of Object.entries(items)) localStorage.setItem(key, JSON.stringify(value));
   return Promise.resolve();
 }
@@ -191,11 +228,11 @@ export function onExternalChange(fn) {
 
   if (hasChrome) {
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === "sync" && (STATE_KEY in changes || HISTORY_KEY in changes)) handle();
+      if (area === "sync" && Object.keys(changes).some(isStateKey)) handle();
     });
   } else {
     window.addEventListener("storage", (e) => {
-      if (e.key === STATE_KEY || e.key === HISTORY_KEY) handle();
+      if (e.key && isStateKey(e.key)) handle();
     });
   }
 }

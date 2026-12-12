@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import * as L from "../src/logic.js";
 
 // A stand-in for chrome.storage, installed before storage.js loads (it checks for chrome once).
-const fake = { sync: {}, local: {}, setCalls: 0, failNext: false, listeners: [] };
+const fake = { sync: {}, local: {}, setCalls: 0, failNext: false, listeners: [], removed: [] };
 const area = (name) => ({
   async get(keys) {
-    const list = Array.isArray(keys) ? keys : [keys];
+    const list = keys === null ? Object.keys(fake[name]) : Array.isArray(keys) ? keys : [keys];
     return Object.fromEntries(list.filter((k) => k in fake[name]).map((k) => [k, structuredClone(fake[name][k])]));
   },
   async set(items) {
@@ -14,13 +14,15 @@ const area = (name) => ({
       fake.setCalls++;
       if (fake.failNext) {
         fake.failNext = false;
+  fake.removed = [];
         throw new Error("MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded");
       }
     }
     Object.assign(fake[name], structuredClone(items));
   },
-  async remove(key) {
-    delete fake[name][key];
+  async remove(keys) {
+    for (const key of [keys].flat()) delete fake[name][key];
+    if (name === "sync") fake.removed.push(...[keys].flat());
   },
 });
 globalThis.chrome = {
@@ -42,10 +44,11 @@ beforeEach(() => {
 const DAY = "2026-12-12";
 const sample = () => L.addTask(L.createState(DAY), "Write report", "a");
 
-test("toSyncItems / fromSyncItems round-trip the state as two items", () => {
-  const state = { ...sample(), completedDays: ["2026-12-10", "2026-12-11"] };
+test("toSyncItems / fromSyncItems round-trip the state: small parts, history, trophies, one item per project", () => {
+  let state = { ...sample(), completedDays: ["2026-12-10", "2026-12-11"] };
+  state = L.addProject(state, "Move house", "p1");
   const items = S.toSyncItems(state);
-  assert.deepEqual(Object.keys(items).sort(), ["todayTab", "todayTabHistory"]);
+  assert.deepEqual(Object.keys(items).sort(), ["todayTab", "todayTabHistory", "todayTabP:p1", "todayTabTrophies"]);
   assert.equal(items.todayTab.completedDays, undefined);
   assert.deepEqual(S.fromSyncItems(items), state);
   assert.equal(S.fromSyncItems({}), undefined);
@@ -56,28 +59,65 @@ test("fromSyncItems also reads the old single-item shape", () => {
   assert.deepEqual(S.fromSyncItems({ todayTab: old }), old);
 });
 
-test("the largest possible state fits sync's per-item quota", async () => {
+test("the largest possible state fits sync's quotas, per item and in total", async () => {
+  const H = await import("../src/hero.js");
+  const B = await import("../src/bosses.js");
   let state = L.createState(DAY);
   for (let i = 0; i < L.MAX_TASKS; i++) {
     // Longest text the UI allows, plus an Outlook-length event ID.
     state = L.addTask(state, "x".repeat(120), `id${i}`, { eventId: `outlook:${"A".repeat(200)}${i}` });
   }
   const days = Array.from({ length: 400 }, (_, i) => L.addDays(DAY, -i - 1)).reverse();
-  // A game with the largest possible numbers in every category.
   const big = Number.MAX_SAFE_INTEGER;
   const byCategory = Object.fromEntries(L.CATEGORIES.map((c) => [c.id, big]));
-  state = { ...state, completedDays: days, game: { xp: big, byCategory, tasksDone: big, bankedDate: DAY } };
-  // A hero with the longest name and every title.
-  const H = await import("../src/hero.js");
+  const loot = B.LOOT.map((l) => l.id);
   const look = Object.fromEntries(Object.entries(H.LOOK).map(([k, v]) => [k, v[0]]));
   const titles = H.TITLES.map((t) => t.id);
-  state = { ...state, hero: { name: "W".repeat(H.NAME_MAX), classId: "warrior", look, titles, activeTitle: titles.at(-1) } };
-  assert.equal(L.isValidState(state), true);
+  const equipped = { head: "gilded-crown", face: "round-glasses", neck: "scarf" };
 
+  // The most projects, each with the most steps and the longest names and texts.
+  for (let p = 0; p < B.LIMITS.projects; p++) {
+    state = L.addProject(state, "N".repeat(B.LIMITS.nameLength), `proj${p}`.padEnd(16, "x"));
+    for (let i = 0; i < B.LIMITS.steps; i++) {
+      state = L.addStep(state, `proj${p}`.padEnd(16, "x"), "s".repeat(B.LIMITS.stepLength) + " p1", `step${i}`.padEnd(10, "x"));
+    }
+  }
+  const trophies = Array.from({ length: B.LIMITS.trophies }, () => ({ name: "T".repeat(B.LIMITS.nameLength), bossType: "behemoth", defeatedOn: DAY, hp: big }));
+  state = {
+    ...state,
+    completedDays: days,
+    trophies,
+    game: { xp: big, byCategory, tasksDone: big, bossesDefeated: big, loot, bankedDate: DAY },
+    hero: { name: "W".repeat(H.NAME_MAX), classId: "warrior", look, titles, activeTitle: titles.at(-1), equipped },
+  };
+  assert.equal(L.isValidState(state), true);
+  assert.equal(state.projects.length, B.LIMITS.projects);
+  assert.ok(state.projects.every((p) => p.steps.length === B.LIMITS.steps));
+
+  let total = 0;
   for (const [key, value] of Object.entries(S.toSyncItems(state))) {
     const size = S.itemSize(key, value);
+    total += size;
     assert.ok(size < S.SYNC_QUOTA_BYTES_PER_ITEM, `${key} is ${size} bytes`);
   }
+  assert.ok(total < S.SYNC_QUOTA_BYTES / 2, `all items: ${total} bytes`); // leaves room to grow
+});
+
+test("projects are stored one item each, and a removed project's item is deleted", async () => {
+  let state = L.addProject(L.addProject(sample(), "Launch site", "aaa"), "Taxes", "bbb");
+  state = L.addStep(state, "aaa", "Write copy p2", "s1");
+  S.save(state);
+  await S.flush();
+  assert.ok(fake.sync["todayTabP:aaa"] && fake.sync["todayTabP:bbb"]);
+  assert.deepEqual(fake.sync.todayTabTrophies, { trophies: [] });
+  assert.equal(fake.sync.todayTab.projects, undefined);
+  assert.deepEqual(S.fromSyncItems(fake.sync), state);
+
+  S.save(L.removeProject(state, "aaa"));
+  await S.flush();
+  assert.equal(fake.sync["todayTabP:aaa"], undefined);
+  assert.deepEqual(fake.removed, ["todayTabP:aaa"]);
+  assert.deepEqual((await S.load()).projects.map((p) => p.id), ["bbb"]);
 });
 
 test("rapid saves become a single write of the newest state", async () => {

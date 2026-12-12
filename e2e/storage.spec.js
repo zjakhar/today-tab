@@ -1,7 +1,7 @@
 import { test, expect, openNewTab, addTask, taskTexts, taskRow, readStorage, NEWTAB_URL, TODAY } from "./fixtures.js";
 
 test.describe("storage", () => {
-  test("tasks are saved to chrome.storage.sync, as two items", async ({ page }) => {
+  test("tasks are saved to chrome.storage.sync, split into items", async ({ page }) => {
     await openNewTab(page);
     await addTask(page, "Synced task");
     await (await taskRow(page, "Synced task")).getByRole("checkbox").check();
@@ -10,7 +10,7 @@ test.describe("storage", () => {
       .poll(async () => (await readStorage(page, "sync")).todayTab?.day?.tasks?.[0])
       .toMatchObject({ text: "Synced task", done: true });
     const sync = await readStorage(page, "sync");
-    expect(Object.keys(sync).sort()).toEqual(["todayTab", "todayTabHistory"]);
+    expect(Object.keys(sync).sort()).toEqual(["todayTab", "todayTabHistory", "todayTabTrophies"]);
     expect(sync.todayTabHistory).toEqual({ completedDays: [] });
     expect((await readStorage(page, "local")).todayTab).toBeUndefined();
   });

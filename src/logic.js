@@ -4,11 +4,14 @@
 import TASK_OPTIONS from "./data/task-options.json" with { type: "json" };
 import * as xp from "./xp.js";
 import * as hero from "./hero.js";
+import * as bosses from "./bosses.js";
 
 // v2: every task has a priority (1–4, 4 = none) and a category (an id from task-options.json, or null).
 // v3: a "game" object holds banked XP (see xp.js). Today's XP isn't stored; it comes from today's tasks.
 // v4: game.tasksDone counts finished tasks; "hero" is null until a hero is created (Hero mode).
-export const STATE_VERSION = 4;
+// v5: "projects" (bosses, each with steps) and "trophies" (defeated bosses); game.bossesDefeated,
+// game.loot (items won from bosses); hero.equipped (loot worn, by slot). Tasks may carry a stepRef.
+export const STATE_VERSION = 5;
 export const FOCUS_COUNT = 3; // the first 3 tasks are today's Top 3; only they count for the streak
 export const MAX_TASKS = 10;
 const MAX_HISTORY_DAYS = 400;
@@ -36,11 +39,11 @@ export function findCategory(word) {
  * "#gym") sets the category. Unknown #tags stay in the text. The last shortcut of each kind wins.
  *   "Gym session #workout p1" → { text: "Gym session", priority: 1, category: "fitness" }
  */
-export function parseTaskInput(input) {
+export function parseTaskInput(input, { priority: allowPriority = true } = {}) {
   const result = { text: "" };
   const words = [];
   for (const word of input.trim().split(/\s+/)) {
-    const p = /^p([1-4])$/i.exec(word);
+    const p = allowPriority && /^p([1-4])$/i.exec(word);
     const tag = /^#([\w-]+)$/.exec(word);
     const category = tag && findCategory(tag[1]);
     if (p) result.priority = Number(p[1]);
@@ -72,6 +75,8 @@ export function createState(today = dateKey()) {
     completedDays: [],
     game: xp.createGame(),
     hero: null,
+    projects: [],
+    trophies: [],
   };
 }
 
@@ -90,6 +95,15 @@ const MIGRATIONS = {
   2: (state) => ({ ...state, version: 3, game: { xp: 0, byCategory: {}, bankedDate: null } }),
   // v3 → v4: count finished tasks from here on, and no hero yet.
   3: (state) => ({ ...state, version: 4, game: { ...state.game, tasksDone: 0 }, hero: null }),
+  // v4 → v5: projects and trophies start empty; no loot yet.
+  4: (state) => ({
+    ...state,
+    version: 5,
+    game: { ...state.game, bossesDefeated: 0, loot: [] },
+    hero: state.hero ? { ...state.hero, equipped: {} } : null,
+    projects: [],
+    trophies: [],
+  }),
 };
 
 /**
@@ -128,7 +142,8 @@ function isValidTask(task) {
     typeof task.done === "boolean" &&
     isPriority(task.priority) &&
     isCategory(task.category) &&
-    (task.eventId === undefined || (typeof task.eventId === "string" && task.eventId.length > 0))
+    (task.eventId === undefined || (typeof task.eventId === "string" && task.eventId.length > 0)) &&
+    (task.stepRef === undefined || (typeof task.stepRef === "string" && task.stepRef.includes(":")))
   );
 }
 
@@ -147,7 +162,14 @@ export function isValidState(state) {
     Array.isArray(completedDays) &&
     completedDays.every((d) => typeof d === "string" && DATE_KEY.test(d)) &&
     isValidGame(state.game) &&
-    (state.hero === null || hero.isValidHero(state.hero))
+    (state.hero === null || (hero.isValidHero(state.hero) && ownsEquipped(state))) &&
+    Array.isArray(state.projects) &&
+    state.projects.length <= bosses.LIMITS.projects &&
+    state.projects.every(isValidProject) &&
+    new Set(state.projects.map((p) => p.id)).size === state.projects.length &&
+    Array.isArray(state.trophies) &&
+    state.trophies.length <= bosses.LIMITS.trophies &&
+    state.trophies.every(isValidTrophy)
   );
 }
 
@@ -155,7 +177,8 @@ const isXpAmount = (n) => Number.isSafeInteger(n) && n >= 0;
 
 function isValidGame(game) {
   if (game === null || typeof game !== "object") return false;
-  if (!isXpAmount(game.xp) || !isXpAmount(game.tasksDone)) return false;
+  if (!isXpAmount(game.xp) || !isXpAmount(game.tasksDone) || !isXpAmount(game.bossesDefeated)) return false;
+  if (!Array.isArray(game.loot) || !game.loot.every(bosses.isLoot) || new Set(game.loot).size !== game.loot.length) return false;
   if (game.bankedDate !== null && !(typeof game.bankedDate === "string" && DATE_KEY.test(game.bankedDate))) return false;
   const { byCategory } = game;
   if (byCategory === null || typeof byCategory !== "object" || Array.isArray(byCategory)) return false;
@@ -311,10 +334,15 @@ export function editTask(state, id, text) {
 }
 
 export function toggleTask(state, id) {
-  return withTasks(
+  const task = state.day.tasks.find((t) => t.id === id);
+  if (!task) return state;
+  const next = withTasks(
     state,
     state.day.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
   );
+  if (!task.stepRef) return next;
+  const [projectId, stepId] = task.stepRef.split(":");
+  return setStepDone(next, projectId, stepId, !task.done);
 }
 
 export function removeTask(state, id) {
@@ -351,6 +379,7 @@ export function heroProgress(state, today = state.day.date) {
     level: xp.levelInfo(total).level,
     streak: streak(state, today),
     tasksDone: tasksDone(state),
+    bosses: state.game.bossesDefeated,
     stats: hero.statsFor(categoryXp(state), state.hero?.classId),
     titles: state.hero?.titles ?? [],
   };
@@ -370,7 +399,8 @@ export function saveHero(state, fields) {
   if (!made) return state;
   const titles = state.hero?.titles ?? [];
   const activeTitle = state.hero?.activeTitle ?? null;
-  return unlockTitles({ ...state, hero: { ...made, titles, activeTitle } });
+  const equipped = state.hero?.equipped ?? {};
+  return unlockTitles({ ...state, hero: { ...made, titles, activeTitle, equipped } });
 }
 
 /** Show a title under the hero's name (null for none). Only earned titles can be shown. */
@@ -378,4 +408,245 @@ export function setActiveTitle(state, id) {
   if (!state.hero || (id !== null && !state.hero.titles.includes(id))) return state;
   if (state.hero.activeTitle === id) return state;
   return { ...state, hero: { ...state.hero, activeTitle: id } };
+}
+
+// ---- v3: projects as bosses (the rules are in bosses.js) ----
+
+export const PROJECT_ID = /^[a-z0-9]{1,16}$/;
+const isText = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max;
+
+function isValidStep(step) {
+  return (
+    step !== null && typeof step === "object" &&
+    typeof step.id === "string" && step.id.length > 0 &&
+    isText(step.text, bosses.LIMITS.stepLength) &&
+    typeof step.done === "boolean" &&
+    isPriority(step.priority)
+  );
+}
+
+function isValidProject(p) {
+  return (
+    p !== null && typeof p === "object" &&
+    typeof p.id === "string" && PROJECT_ID.test(p.id) &&
+    isText(p.name, bosses.LIMITS.nameLength) &&
+    bosses.isBossType(p.bossType) &&
+    isCategory(p.category) &&
+    typeof p.createdOn === "string" && DATE_KEY.test(p.createdOn) &&
+    typeof p.touchedOn === "string" && DATE_KEY.test(p.touchedOn) &&
+    Array.isArray(p.steps) && p.steps.length <= bosses.LIMITS.steps &&
+    p.steps.every(isValidStep) &&
+    new Set(p.steps.map((st) => st.id)).size === p.steps.length
+  );
+}
+
+function isValidTrophy(t) {
+  return (
+    t !== null && typeof t === "object" &&
+    isText(t.name, bosses.LIMITS.nameLength) &&
+    bosses.isBossType(t.bossType) &&
+    typeof t.defeatedOn === "string" && DATE_KEY.test(t.defeatedOn) &&
+    isXpAmount(t.hp)
+  );
+}
+
+function ownsEquipped(state) {
+  return Object.values(state.hero.equipped).every((id) => state.game.loot.includes(id));
+}
+
+const stepRef = (projectId, stepId) => `${projectId}:${stepId}`;
+const findProject = (state, id) => state.projects.find((p) => p.id === id);
+const withProjects = (state, projects) => ({ ...state, projects });
+
+function updateProject(state, id, fn) {
+  const project = findProject(state, id);
+  if (!project) return state;
+  const next = fn(project);
+  if (next === project) return state;
+  return withProjects(state, state.projects.map((p) => (p.id === id ? next : p)));
+}
+
+/** A new boss. "#category" in the name sets the project's category, as in tasks. (Projects have no
+ * priority, so "p1" stays part of the name.) */
+export function addProject(state, name, id = newId()) {
+  const parsed = parseTaskInput(name, { priority: false });
+  const text = parsed.text.slice(0, bosses.LIMITS.nameLength);
+  if (!text || state.projects.length >= bosses.LIMITS.projects || !PROJECT_ID.test(id) || findProject(state, id)) return state;
+  const today = state.day.date;
+  const project = {
+    id, name: text, bossType: bosses.bossTypeFor(id), category: parsed.category ?? null,
+    createdOn: today, touchedOn: today, steps: [],
+  };
+  return withProjects(state, [...state.projects, project]);
+}
+
+export function renameProject(state, id, name) {
+  const text = name.trim().slice(0, bosses.LIMITS.nameLength);
+  if (!text) return state;
+  return updateProject(state, id, (p) => (p.name === text ? p : { ...p, name: text }));
+}
+
+export function setProjectCategory(state, id, category) {
+  if (!isCategory(category)) return state;
+  return updateProject(state, id, (p) => (p.category === category ? p : { ...p, category }));
+}
+
+/** Drop a stepRef from today's tasks (the task stays, as a plain task). */
+function unlinkTasks(state, matches) {
+  if (!state.day.tasks.some((t) => t.stepRef && matches(t.stepRef))) return state;
+  return withTasks(state, state.day.tasks.map((t) => {
+    if (!t.stepRef || !matches(t.stepRef)) return t;
+    const { stepRef: _, ...rest } = t;
+    return rest;
+  }));
+}
+
+/** Give up on a project. Its steps already on today's list stay there as plain tasks. */
+export function removeProject(state, id) {
+  if (!findProject(state, id)) return state;
+  return unlinkTasks(withProjects(state, state.projects.filter((p) => p.id !== id)), (ref) => ref.startsWith(`${id}:`));
+}
+
+/** Add a step ("fight"). p1–p3 in the text set how hard it is (its damage). */
+export function addStep(state, projectId, text, id = newId()) {
+  const parsed = parseTaskInput(text);
+  const stepText = parsed.text.slice(0, bosses.LIMITS.stepLength);
+  if (!stepText) return state;
+  return updateProject(state, projectId, (p) => {
+    if (p.steps.length >= bosses.LIMITS.steps || p.steps.some((st) => st.id === id)) return p;
+    const step = { id, text: stepText, done: false, priority: parsed.priority ?? DEFAULT_PRIORITY };
+    return { ...p, steps: [...p.steps, step], touchedOn: state.day.date };
+  });
+}
+
+export function removeStep(state, projectId, stepId) {
+  const next = updateProject(state, projectId, (p) =>
+    p.steps.some((st) => st.id === stepId) ? { ...p, steps: p.steps.filter((st) => st.id !== stepId) } : p
+  );
+  return resolveDefeats(unlinkTasks(next, (ref) => ref === stepRef(projectId, stepId)));
+}
+
+export function setStepPriority(state, projectId, stepId, priority) {
+  if (!isPriority(priority)) return state;
+  return updateProject(state, projectId, (p) => {
+    const step = p.steps.find((st) => st.id === stepId);
+    if (!step || step.done || step.priority === priority) return p;
+    return { ...p, steps: p.steps.map((st) => (st.id === stepId ? { ...st, priority } : st)) };
+  });
+}
+
+/** Check a step off (or back on) from the project page. A linked task on today's list follows. */
+export function setStepDone(state, projectId, stepId, done) {
+  const ref = stepRef(projectId, stepId);
+  let next = updateProject(state, projectId, (p) => {
+    const step = p.steps.find((st) => st.id === stepId);
+    if (!step || step.done === done) return p;
+    return { ...p, touchedOn: state.day.date, steps: p.steps.map((st) => (st.id === stepId ? { ...st, done } : st)) };
+  });
+  if (next === state) return state;
+  if (next.day.tasks.some((t) => t.stepRef === ref && t.done !== done)) {
+    next = withTasks(next, next.day.tasks.map((t) => (t.stepRef === ref ? { ...t, done } : t)));
+  }
+  return resolveDefeats(next);
+}
+
+export const hasStepTask = (state, projectId, stepId) =>
+  state.day.tasks.some((t) => t.stepRef === stepRef(projectId, stepId));
+
+/** Put a step on today's list as a task, so it earns task XP too. */
+export function addStepToToday(state, projectId, stepId, id = newId()) {
+  const project = findProject(state, projectId);
+  const step = project?.steps.find((st) => st.id === stepId);
+  if (!step || step.done || hasStepTask(state, projectId, stepId) || state.day.tasks.length >= MAX_TASKS) return state;
+  const task = { id, text: step.text.slice(0, 120), done: false, priority: step.priority, category: project.category, stepRef: stepRef(projectId, stepId) };
+  return withTasks(state, [...state.day.tasks, task]);
+}
+
+/**
+ * Bosses with every step done are defeated: they become trophies, and pay out XP (banked straight
+ * away, into the project's category too), a count for titles, and one piece of loot.
+ */
+export function resolveDefeats(state) {
+  const beaten = state.projects.filter(bosses.isDefeated);
+  if (!beaten.length) return state;
+  let { game } = state;
+  const trophies = [...state.trophies];
+  for (const p of beaten) {
+    const { max } = bosses.bossHp(p);
+    const reward = bosses.rewardXp(max);
+    const byCategory = { ...game.byCategory };
+    if (p.category) byCategory[p.category] = (byCategory[p.category] ?? 0) + reward;
+    const loot = bosses.lootFor(p.id, game.loot);
+    game = {
+      ...game,
+      xp: game.xp + reward,
+      byCategory,
+      bossesDefeated: game.bossesDefeated + 1,
+      loot: loot ? [...game.loot, loot] : game.loot,
+    };
+    trophies.push({ name: p.name, bossType: p.bossType, defeatedOn: state.day.date, hp: max });
+  }
+  const ids = new Set(beaten.map((p) => p.id));
+  const next = {
+    ...state,
+    game,
+    projects: state.projects.filter((p) => !ids.has(p.id)),
+    trophies: trophies.slice(-bosses.LIMITS.trophies),
+  };
+  return unlinkTasks(next, (ref) => ids.has(ref.split(":")[0]));
+}
+
+/** What a change did to bosses, for messages: damage dealt and bosses defeated (with reward and loot). */
+export function bossEvents(before, after) {
+  const events = [];
+  for (const p of before.projects) {
+    const now = findProject(after, p.id);
+    const was = bosses.bossHp(p).current;
+    if (now) {
+      const hp = bosses.bossHp(now);
+      if (hp.current < was) events.push({ type: "hit", project: now, damage: was - hp.current, hp });
+    }
+  }
+  const beaten = after.game.bossesDefeated - before.game.bossesDefeated;
+  if (beaten > 0) {
+    const newLoot = after.game.loot.filter((id) => !before.game.loot.includes(id));
+    for (const t of after.trophies.slice(-beaten)) {
+      events.push({ type: "defeat", trophy: t, xp: bosses.rewardXp(t.hp) });
+    }
+    for (const id of newLoot) events.push({ type: "loot", item: bosses.lootInfo(id) });
+  }
+  return events;
+}
+
+/** Wear a piece of loot (or take off a slot with null). Only owned items, in their own slot. */
+export function equipItem(state, slot, lootId) {
+  if (!state.hero || !bosses.SLOTS.includes(slot)) return state;
+  if (lootId !== null && (!state.game.loot.includes(lootId) || bosses.lootInfo(lootId).slot !== slot)) return state;
+  if ((state.hero.equipped[slot] ?? null) === lootId) return state;
+  const equipped = { ...state.hero.equipped };
+  if (lootId === null) delete equipped[slot];
+  else equipped[slot] = lootId;
+  return { ...state, hero: { ...state.hero, equipped } };
+}
+
+/**
+ * Every system message for one change, in order: the fight (an encounter for a plain task, or a hit
+ * on a boss), bosses defeated and loot, then XP, level, stats and titles. `taskId` is the task that
+ * was just checked off, if any. Boss messages always show; the rest are Hero mode only.
+ */
+export function systemMessages(before, after, taskId = null) {
+  const out = [];
+  const task = taskId && after.day.tasks.find((t) => t.id === taskId);
+  const checked = task?.done && !before.day.tasks.find((t) => t.id === taskId)?.done;
+  const heroMode = Boolean(after.hero);
+  const wasStep = Boolean(before.day.tasks.find((t) => t.id === taskId)?.stepRef);
+
+  if (heroMode && checked && !wasStep) out.push({ type: "encounter", text: `${bosses.encounterFor(task.id)} defeated` });
+  for (const e of bossEvents(before, after)) {
+    if (e.type === "hit") out.push({ type: "hit", text: `${e.project.name} takes ${e.damage} damage · HP ${e.hp.current}/${e.hp.max}` });
+    if (e.type === "defeat") out.push({ type: "defeat", text: `Boss defeated: ${e.trophy.name} · +${e.xp} XP` });
+    if (e.type === "loot") out.push({ type: "loot", text: `Loot: ${e.item.name}` });
+  }
+  if (heroMode) out.push(...hero.progressEvents(heroProgress(before), heroProgress(after)));
+  return out;
 }

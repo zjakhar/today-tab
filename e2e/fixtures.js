@@ -50,7 +50,7 @@ export const test = base.extend({
 export { expect };
 
 // Task state lives in chrome.storage.sync; everything else (calendar cache, Outlook tokens) in local.
-const SYNC_KEYS = ["todayTab", "todayTabHistory"];
+const isSyncKey = (k) => ["todayTab", "todayTabHistory", "todayTabTrophies"].includes(k) || k.startsWith("todayTabP:");
 
 /** Read a chrome.storage area from the page, e.g. to check where something was saved. */
 export const readStorage = (page, area) => page.evaluate((a) => chrome.storage[a].get(null), area);
@@ -65,8 +65,8 @@ export async function openNewTab(page, storage) {
     // On load the page saves its starting state (batched, so a moment later). Wait for that first
     // save, or it can land after ours and overwrite the seeded data.
     await expect.poll(async () => Boolean((await readStorage(page, "sync")).todayTab)).toBe(true);
-    const sync = Object.fromEntries(Object.entries(storage).filter(([k]) => SYNC_KEYS.includes(k)));
-    const local = Object.fromEntries(Object.entries(storage).filter(([k]) => !SYNC_KEYS.includes(k)));
+    const sync = Object.fromEntries(Object.entries(storage).filter(([k]) => isSyncKey(k)));
+    const local = Object.fromEntries(Object.entries(storage).filter(([k]) => !isSyncKey(k)));
     await page.evaluate(
       ([s, l]) => Promise.all([chrome.storage.sync.set(s), chrome.storage.local.set(l)]),
       [sync, local]
@@ -76,10 +76,26 @@ export async function openNewTab(page, storage) {
   await expect(page.locator("#date")).not.toBeEmpty();
 }
 
-/** A saved task state (current version), as the two sync items storage.js writes. */
-export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 4, game, hero = null } = {}) {
-  const defaults = (i) => ({ id: `t${i}`, done: false, priority: 4, category: null });
+/** A project as stored: steps given as strings or partial objects ({ text, done, priority }). */
+export function project({ id, name, steps = [], category = null, bossType = "golem", touchedOn, createdOn }, date = TODAY) {
   return {
+    id, name, bossType, category,
+    createdOn: createdOn ?? date,
+    touchedOn: touchedOn ?? date,
+    steps: steps.map((st, i) => ({ id: `s${i}`, done: false, priority: 4, ...(typeof st === "string" ? { text: st } : st) })),
+  };
+}
+
+/** A saved task state (current version), as the two sync items storage.js writes. */
+export function savedState({ tasks = [], completedDays = [], date = TODAY, version = 5, game, hero = null, projects = [], trophies = [] } = {}) {
+  const defaults = (i) => ({ id: `t${i}`, done: false, priority: 4, category: null });
+  // v5 stores each project as its own item, and trophies in their own item.
+  const v5 = version >= 5 && {
+    todayTabTrophies: { trophies },
+    ...Object.fromEntries(projects.map((p) => [`todayTabP:${p.id}`, project(p, date)])),
+  };
+  return {
+    ...v5,
     todayTab: {
       version,
       day: {
@@ -88,7 +104,11 @@ export function savedState({ tasks = [], completedDays = [], date = TODAY, versi
       },
       // Each version is written in its real shape: v3 added "game", v4 "game.tasksDone" and "hero".
       ...(version === 3 && { game: { xp: 0, byCategory: {}, bankedDate: null, ...game } }),
-      ...(version >= 4 && { game: { xp: 0, byCategory: {}, tasksDone: 0, bankedDate: null, ...game }, hero }),
+      ...(version === 4 && { game: { xp: 0, byCategory: {}, tasksDone: 0, bankedDate: null, ...game }, hero }),
+      ...(version >= 5 && {
+        game: { xp: 0, byCategory: {}, tasksDone: 0, bossesDefeated: 0, loot: [], bankedDate: null, ...game },
+        hero: hero && { equipped: {}, ...hero },
+      }),
     },
     todayTabHistory: { completedDays },
   };

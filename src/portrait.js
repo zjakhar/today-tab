@@ -35,6 +35,28 @@ const HAIR = {
   none: {},
 };
 
+// Loot from bosses (src/data/bosses.json), as [tag, attributes] shapes on the same 100×100 grid.
+const GOLD = "#e2b23c";
+const ACCESSORIES = {
+  "gilded-crown": [["path", { d: "M34 24 L36 10 L43 18 L50 7 L57 18 L64 10 L66 24 Z", fill: GOLD, stroke: "#a87d1c", "stroke-width": 1 }],
+    ["circle", { cx: 50, cy: 18, r: 2.2, fill: "#c43d3d" }]],
+  "pointed-hat": [["path", { d: "M27 30 L50 -2 L73 30 Z", fill: "#3c3f8f" }], ["ellipse", { cx: 50, cy: 29, rx: 27, ry: 4, fill: "#2f3175" }],
+    ["circle", { cx: 45, cy: 17, r: 1.6, fill: GOLD }], ["circle", { cx: 55, cy: 10, r: 1.3, fill: GOLD }]],
+  laurel: [["path", { d: "M31 36 C30 26 38 21 44 20", stroke: "#4f8a3a", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }],
+    ["path", { d: "M69 36 C70 26 62 21 56 20", stroke: "#4f8a3a", "stroke-width": 4, fill: "none", "stroke-linecap": "round" }]],
+  headband: [["path", { d: "M30 37 C38 31 62 31 70 37 L70 41 C62 35 38 35 30 41 Z", fill: "#c43d3d" }],
+    ["path", { d: "M69 38 L77 44 L71 46 Z", fill: "#c43d3d" }]],
+  "round-glasses": [["circle", { cx: 43, cy: 46, r: 5, fill: "none", stroke: "#2b2523", "stroke-width": 1.6 }],
+    ["circle", { cx: 57, cy: 46, r: 5, fill: "none", stroke: "#2b2523", "stroke-width": 1.6 }],
+    ["path", { d: "M48 46 L52 46", stroke: "#2b2523", "stroke-width": 1.6 }]],
+  monocle: [["circle", { cx: 57, cy: 46, r: 5.2, fill: "#ffffff", "fill-opacity": "0.25", stroke: GOLD, "stroke-width": 1.8 }],
+    ["path", { d: "M61 50 Q64 58 60 66", stroke: GOLD, "stroke-width": 1, fill: "none" }]],
+  scarf: [["path", { d: "M36 64 C44 70 56 70 64 64 L66 70 C56 77 44 77 34 70 Z", fill: "#d8693a" }],
+    ["path", { d: "M56 71 L60 88 L66 86 L62 70 Z", fill: "#c25a2f" }]],
+  medal: [["path", { d: "M45 68 L50 80 L55 68", stroke: "#3d63b8", "stroke-width": 3, fill: "none" }],
+    ["circle", { cx: 50, cy: 83, r: 5, fill: GOLD, stroke: "#a87d1c", "stroke-width": 1 }]],
+};
+
 /** An <svg> of the hero. `size` is the rendered width and height in px. */
 export function portrait(hero, size = 96) {
   const color = classInfo(hero.classId)?.color ?? "#777";
@@ -61,6 +83,8 @@ export function portrait(hero, size = 96) {
   // Hair on top
   for (const [cx, cy, r] of style.circles ?? []) g.append(el("circle", { cx, cy, r, fill: hairColor }));
   for (const d of style.front ?? []) g.append(el("path", { d, fill: hairColor, opacity: style.opacity ?? "1" }));
+  // Loot being worn (won from bosses), drawn last so it sits on top.
+  for (const id of Object.values(hero.equipped ?? {})) for (const shape of ACCESSORIES[id] ?? []) g.append(el(shape[0], shape[1]));
   svg.append(g);
   return svg;
 }
