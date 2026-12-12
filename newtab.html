@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today</title>
+  <link rel="stylesheet" href="newtab.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p id="greeting" class="greeting"></p>
+      <h1 id="date"></h1>
+    </header>
+
+    <section aria-labelledby="tasks-heading">
+      <div class="section-head">
+        <h2 id="tasks-heading">Top 3 today</h2>
+        <span id="progress" class="progress"></span>
+      </div>
+      <ul id="tasks" class="tasks"></ul>
+      <p id="done-message" class="done-message" hidden>All three done. Nice work.</p>
+    </section>
+
+    <footer>
+      <span id="streak" class="streak"></span>
+      <a class="calendar-link" href="https://calendar.google.com/calendar/r/day">Open Google Calendar →</a>
+    </footer>
+  </main>
+  <script type="module" src="src/newtab.js"></script>
+</body>
+</html>

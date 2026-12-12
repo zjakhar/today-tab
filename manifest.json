@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Today Tab",
+  "version": "1.0.0",
+  "description": "Your top 3 tasks for today, on every new tab.",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": ["storage"]
+}
