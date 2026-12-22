@@ -84,7 +84,7 @@ Projects are shown in each mode's style.
 
 ## Install
 
-**From the Chrome Web Store:** coming soon.
+**From the Chrome Web Store:** [Daily Safar on the Chrome Web Store](https://chromewebstore.google.com/detail/daily-safar/ciklpmjhppeglepeemdhlipcpoenhjjj).
 
 **Unpacked (for development):**
 
