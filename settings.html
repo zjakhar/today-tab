@@ -32,6 +32,20 @@
       </form>
       <p id="skin-next" class="skin-next" hidden></p>
 
+      <section id="bookmarks-setting" class="settings-section" aria-labelledby="bookmarks-heading" hidden>
+        <h2 id="bookmarks-heading" class="field-label">Bookmarks</h2>
+        <p id="bookmarks-help" class="form-intro">
+          Your bookmarks bar as one line at the top of the new tab, plus a search over all your
+          bookmarks. Daily Safar only reads them, and sends them nowhere. Turning this off also
+          gives up the permission.
+        </p>
+        <label class="switch-row">
+          <input id="bookmarks-switch" type="checkbox" role="switch" aria-describedby="bookmarks-help">
+          <span>Show my bookmarks on the new tab</span>
+        </label>
+        <p id="bookmarks-message" class="sheet-note" role="status"></p>
+      </section>
+
       <section id="todoist" class="settings-section" aria-labelledby="todoist-heading">
         <h2 id="todoist-heading" class="field-label">Todoist</h2>
         <p class="form-intro">

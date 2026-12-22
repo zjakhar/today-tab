@@ -1,6 +1,6 @@
 # Daily Safar privacy policy
 
-_Last updated: December 12, 2026_
+_Last updated: December 22, 2026_
 
 Daily Safar is a Chrome extension that replaces the new-tab page with your top tasks for the day,
 your calendar and a small game built around getting things done. This policy explains what data it
@@ -18,6 +18,8 @@ Chrome sync, and with the services you choose to connect.
 | Calendar events for today (a short-lived cache) | `chrome.storage.local`: this computer only. |
 | Sign-in tokens for Outlook and your Todoist API token | `chrome.storage.local`: this computer only. They're never synced, and they're sent only to the service they belong to. |
 | A running focus timer | `chrome.storage.local`: this computer only. |
+
+Your bookmarks aren't in this table because Daily Safar doesn't store them. See below.
 
 Removing the extension deletes the data in `chrome.storage.local`. Data in `chrome.storage.sync` is
 removed by Chrome when you remove the extension from every synced computer, or when you clear
@@ -41,12 +43,24 @@ Daily Safar's use of information received from Google APIs adheres to the
 including the Limited Use requirements. Calendar data is used only to show your events on your new
 tab. It isn't transferred to anyone, used for advertising, or read by humans.
 
+## Your bookmarks
+
+Showing your bookmarks is optional and off until you turn it on; Chrome then asks for your
+permission. When it's on, Daily Safar reads your bookmarks from Chrome each time you open a new tab,
+to show and search them there. It never adds, changes or deletes a bookmark, and it never saves,
+syncs or sends them anywhere. The only thing it saves is whether you turned this on, on this
+computer. Site icons come from Chrome. Turning it off in Settings also gives up the permission.
+
 ## Permissions
 
 - `storage`: to save your tasks and progress.
 - `identity`: for Google Calendar and Outlook sign-in.
 - `alarms`: to end a focus session on time, even if no tab is open.
 - `notifications`: to tell you when a focus session ends.
+- `bookmarks` (optional): to show and search your bookmarks. Chrome's own wording is "Read and change
+  your bookmarks"; Daily Safar only reads them.
+- `favicon` (optional): to show each bookmark's site icon. Chrome's own wording is "Read the icons of
+  the websites you visit"; Daily Safar only asks for the icons of your bookmarks.
 
 ## What Daily Safar never does
 

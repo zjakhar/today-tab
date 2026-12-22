@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { STATE_VERSION } from "../src/logic.js";
 export { STATE_VERSION };
 
-const EXTENSION_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const EXTENSION_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const EXTENSION_ID = "pmmgcjljfemnhpkjhfankdmeckbbmlck";
 export const NEWTAB_URL = `chrome-extension://${EXTENSION_ID}/newtab.html`;
 export const HERO_URL = `chrome-extension://${EXTENSION_ID}/hero.html`;
@@ -25,13 +25,13 @@ export const TODAY = "2026-12-12";
 export const at = (hhmm, date = TODAY) => new Date(`${date}T${hhmm}:00-05:00`);
 export const NOW = at("09:00");
 
-/** A fresh Chromium profile with the extension loaded and the clock fixed at NOW. */
-export async function launchWithExtension(options = {}) {
+/** A fresh Chromium profile with the extension (or a copy of it) loaded and the clock fixed at NOW. */
+export async function launchWithExtension({ extensionPath = EXTENSION_PATH, ...options } = {}) {
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     timezoneId: TIMEZONE,
     locale: "en-US",
-    args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     ...options,
   });
   await context.clock.install({ time: NOW });

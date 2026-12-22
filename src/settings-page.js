@@ -1,8 +1,11 @@
-// Settings (settings.html): choose the skin. Switching never loses progress.
+// Settings (settings.html): choose the skin (switching never loses progress), show or hide
+// bookmarks, and connect Todoist.
 
 import * as logic from "./logic.js";
 import { startPage } from "./page-state.js";
 import * as todoist from "./todoist-api.js";
+import * as access from "./bookmarks-access.js";
+import { onBookmarksChoiceChange } from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -56,6 +59,27 @@ function render() {
     next.append(link);
   }
 }
+
+// ---- Bookmarks: an optional permission, asked for only when the switch is turned on ----
+
+async function showBookmarks() {
+  $("bookmarks-setting").hidden = !access.isSupported();
+  $("bookmarks-switch").checked = (await access.status()) === "on";
+}
+
+$("bookmarks-switch").addEventListener("change", async (e) => {
+  const on = e.target.checked;
+  // Chrome only accepts a permission request straight from the click, so nothing is awaited first.
+  const granted = on ? await access.turnOn() : await access.turnOff();
+  $("bookmarks-message").textContent =
+    !on ? "Off. Your bookmarks in Chrome are untouched."
+    : granted ? "On. They'll show at the top of your next new tab."
+    : "Chrome didn't get your OK, so bookmarks stay off.";
+  await showBookmarks();
+});
+
+onBookmarksChoiceChange(showBookmarks);
+showBookmarks();
 
 // ---- Todoist: the token lives in chrome.storage.local (this computer only) ----
 
