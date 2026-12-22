@@ -130,6 +130,17 @@ Pulled forward after first use: not seeing my day's events was the one thing mis
 
 ---
 
+## v6.1: Bookmarks
+
+Asked for after daily use: Daily Safar replaces Chrome's own new tab, and with it the bookmarks bar.
+
+- [x] The bookmarks bar as one line at the top of the new tab: folders open in place, "+N" for what doesn't fit, icons only in small windows
+- [x] "All bookmarks": a side panel with search (names, addresses, folders) and every folder
+- [x] `bookmarks` and `favicon` are optional permissions, asked for from a first-visit card or Settings, so an update never switches the extension off. Read-only; nothing about bookmarks is stored except the choice, per computer
+- [x] The same in every mode. Opening a bookmark earns no XP: the game rewards tasks
+
+---
+
 ## Notes for Claude Code
 
 - Build one version at a time. Finish and commit each version before starting the next

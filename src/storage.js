@@ -7,6 +7,8 @@
 //   "todayTabP:<id>" item per project. The rest of the app only ever sees one combined state object.
 // - Calendar cache and Outlook tokens → chrome.storage.local. The cache is derived, per-device data;
 //   the tokens must never leave this device.
+// - Whether to show bookmarks → chrome.storage.local, because Chrome grants that permission per
+//   computer. Only the choice is stored, never the bookmarks themselves.
 //
 // Sync also allows only 120 writes a minute, so saves are batched (see save/flush).
 // Outside the extension (page opened from disk while developing) everything uses localStorage.
@@ -17,6 +19,7 @@ const TROPHIES_KEY = "todayTabTrophies";
 const PROJECT_PREFIX = "todayTabP:";
 const CALENDAR_KEY = "todayTabCalendar";
 const OUTLOOK_AUTH_KEY = "todayTabOutlookAuth";
+const BOOKMARKS_KEY = "todayTabBookmarks";
 
 export const SYNC_QUOTA_BYTES_PER_ITEM = 8192; // chrome.storage.sync.QUOTA_BYTES_PER_ITEM
 export const SYNC_QUOTA_BYTES = 102_400; // chrome.storage.sync.QUOTA_BYTES, all items together
@@ -65,7 +68,7 @@ export function itemSize(key, value) {
   return new TextEncoder().encode(key + JSON.stringify(value)).length;
 }
 
-// ---- Device-local keys (calendar cache, Outlook tokens) ----
+// ---- Device-local keys (calendar cache, Outlook tokens, the bookmarks choice) ----
 
 async function readLocal(key) {
   if (hasChrome) return (await chrome.storage.local.get(key))[key];
@@ -82,6 +85,18 @@ export const loadCalendar = () => readLocal(CALENDAR_KEY);
 export const saveCalendar = (cache) => writeLocal(CALENDAR_KEY, cache);
 export const loadOutlookAuth = () => readLocal(OUTLOOK_AUTH_KEY);
 export const saveOutlookAuth = (auth) => writeLocal(OUTLOOK_AUTH_KEY, auth);
+
+/** "on", "off", or undefined while the user hasn't answered the first-visit card. */
+export const loadBookmarksChoice = async () => (await readLocal(BOOKMARKS_KEY))?.choice;
+export const saveBookmarksChoice = (choice) => writeLocal(BOOKMARKS_KEY, { choice });
+
+/** Call fn() when the bookmarks choice changes, e.g. in Settings in another tab. */
+export function onBookmarksChoiceChange(fn) {
+  if (!hasChrome) return;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && BOOKMARKS_KEY in changes) fn();
+  });
+}
 
 // ---- Synced task state ----
 

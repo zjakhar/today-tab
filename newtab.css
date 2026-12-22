@@ -680,3 +680,152 @@ footer {
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 .todoist-status { color: #b4532f; }
+
+/* ---- Bookmarks: one line at the top of the window, above the page ---- */
+body:has(> .bookmarks:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr; /* the row stays at the top; the page centres in what's left */
+}
+.bookmarks {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 0.875rem;
+}
+.bookmarks[hidden], .bm-slot[hidden] { display: none; }
+.bookmarks:not([hidden]) ~ main { padding-top: 32px; }
+.bm-strip { flex: 1; min-width: 0; display: flex; align-items: center; }
+.bm-slot { position: relative; flex: none; }
+
+.bm-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bm-item:hover, .bm-item[aria-expanded="true"] { background: var(--accent-soft); }
+.bm-item .bm-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.bm-folder::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: -3px 2px 0 0;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.bm-more .bm-item { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bm-all { flex: none; color: var(--accent); font-weight: 600; }
+.bm-all .bm-name { max-width: none; }
+
+.bm-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-linecap: round; }
+.bm-all .bm-icon { stroke: var(--accent); }
+.bm-favicon { flex: none; width: 16px; height: 16px; border-radius: 4px; }
+.bm-letter {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Small windows: links on the row keep only their icons. Folders keep their names. */
+@media (max-width: 640px) {
+  .bookmarks { padding-inline: 10px; }
+  .bm-item:not(.bm-folder) .bm-name { display: none; }
+  .bm-item .bm-name { max-width: 90px; }
+}
+
+.bm-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  width: min(250px, 100vw - 16px);
+  max-height: min(420px, 100vh - 70px);
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+.bm-menu-item, .bm-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bm-menu-item:hover, .bm-menu-item:focus-visible, .bm-link:hover, .bm-link:focus-visible { background: var(--accent-soft); }
+.bm-menu-item .bm-name, .bm-link .bm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bm-arrow { color: var(--muted); }
+.bm-back { color: var(--muted); font-weight: 600; }
+.bm-empty { margin: 0; padding: 7px 9px; color: var(--muted); font-size: 0.9rem; }
+
+.bm-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 100%);
+  padding: 18px 16px 0;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: -10px 0 30px rgb(0 0 0 / 0.1);
+  font-size: 0.95rem;
+}
+.bm-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.bm-panel-head h2 { font-size: 1.05rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+.bm-close { padding: 2px 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; font-size: 1.4rem; line-height: 1.2; cursor: pointer; }
+.bm-close:hover { color: var(--text); background: var(--accent-soft); }
+.bm-search { display: flex; align-items: center; gap: 9px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; }
+.bm-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.bm-search input { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: none; color: var(--text); font: inherit; outline: none; }
+.bm-note { margin: 8px 9px 4px; min-height: 1.5em; color: var(--muted); font-size: 0.82rem; }
+.bm-note:empty { min-height: 4px; margin-block: 4px; }
+.bm-list { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
+.bm-list mark { border-radius: 3px; background: var(--p2-bg); color: inherit; font-weight: 600; }
+.bm-link small { color: var(--muted); font-size: 0.82rem; }
+.bm-link .bm-name small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.bm-count { font-variant-numeric: tabular-nums; }
+.bm-tree > summary { list-style: none; }
+.bm-tree > summary::-webkit-details-marker { display: none; }
+.bm-tree > summary::before { content: "▸"; width: 10px; color: var(--muted); font-size: 0.75rem; }
+.bm-tree[open] > summary::before { content: "▾"; }
+.bm-tree[open] > summary .bm-name { font-weight: 600; }
+.bm-inside { padding-left: 20px; }
+
+/* First visit: ask before showing anything. As wide as the page below it. */
+.bookmarks-ask { justify-content: center; padding: 24px 24px 0; font-size: 1rem; }
+.bm-card { width: min(560px, 100%); padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.bm-card p { margin: 2px 0 12px; color: var(--muted); font-size: 0.95rem; }
+.bm-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bm-card .bm-card-note { margin: 10px 0 0; }
+.bm-card .bm-card-note:empty { display: none; }
+.bm-yes, .bm-no { padding: 7px 14px; border: 1px solid transparent; border-radius: 8px; font: inherit; cursor: pointer; }
+.bm-yes { background: var(--accent); color: var(--surface); font-weight: 600; }
+.bm-no { background: none; color: var(--muted); }
+.bm-no:hover { color: var(--text); background: var(--accent-soft); }
