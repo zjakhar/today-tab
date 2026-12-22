@@ -193,7 +193,7 @@ granted.describe("bookmarks: the panel", () => {
   granted("lists every folder, and finds a bookmark in any of them", async ({ page }) => {
     await seed(page, BAR, OTHER);
     await page.getByRole("button", { name: "All bookmarks" }).click();
-    await expect(page.getByPlaceholder("Search 5 bookmarks")).toBeFocused();
+    await expect(page.getByPlaceholder("Search 6 bookmarks")).toBeFocused();
     await expect(panel(page).getByRole("link", { name: "Mail" })).toBeVisible();
     // Down the right edge, clear of the tasks at this size.
     const side = await panel(page).boundingBox();
@@ -206,7 +206,7 @@ granted.describe("bookmarks: the panel", () => {
     await page.getByLabel("Search bookmarks").fill("soup");
     await expect(panel(page).getByRole("link")).toHaveCount(1);
     await expect(panel(page).locator("mark")).toHaveText("soup");
-    await expect(panel(page).getByText("1 of 5.")).toBeVisible();
+    await expect(panel(page).getByText("1 of 6.")).toBeVisible();
     await page.getByLabel("Search bookmarks").fill("zebra");
     await expect(panel(page).getByText("No bookmarks match")).toBeVisible();
 
