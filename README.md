@@ -36,6 +36,10 @@ policy and landing page are in [`docs/`](docs).
   tasks join your list, and checking one off in either place completes it in both. A task moved to
   another day in Todoist leaves today's list. On the Projects page you can import a Todoist project
   as a project; its tasks become the steps.
+- **Your bookmarks.** The bookmarks bar as one line at the top of the page: folders open in place,
+  what doesn't fit goes behind **+N**, and **All bookmarks** opens a panel with search and every
+  folder. Optional and read-only: Chrome asks for permission only when you turn it on, and the switch
+  in Settings gives it back.
 - **Focus timer.** Pick a task and 15, 25 or 50 minutes. A notification tells you when it's done,
   even if no tab is open, and each finished session earns +15 XP (up to 4 a day).
 - **Syncs across computers** through `chrome.storage.sync` when Chrome sync is on.
@@ -155,7 +159,7 @@ JSON in `src/data/`, so it can grow without code changes.
 
 | Path | What it does |
 | --- | --- |
-| `manifest.json` | Manifest V3: new-tab override, background service worker, permissions (`storage`, `identity`, `alarms`, `notifications`), Google OAuth client, fixed `key` |
+| `manifest.json` | Manifest V3: new-tab override, background service worker, permissions (`storage`, `identity`, `alarms`, `notifications`; optional: `bookmarks`, `favicon`), Google OAuth client, fixed `key` |
 | `background.js` | Service worker: finishes focus sessions when their alarm fires and shows the notification |
 | **Rules (pure)** | |
 | `src/logic.js` | Every state change: tasks, Top 3, streak, carry-over, projects and steps, companions, Todoist merging, validation, migrations |
@@ -164,16 +168,18 @@ JSON in `src/data/`, so it can grow without code changes.
 | `src/focus.js` | Focus sessions: start, countdown, finish. Shared by the page and the service worker |
 | `src/themes.js` | How projects are worded and drawn in each mode |
 | `src/calendar.js` | Parsing Google and Outlook responses, filtering, sorting, cache freshness |
+| `src/bookmarks.js` | Reading Chrome's bookmark tree, search, highlighting, how many fit on the row |
 | `src/data/*.json` | Priorities and categories, XP rules, hero classes and titles, bosses and loot, pets, creatures, focus timer settings, per-mode wording |
 | **Storage and services** | |
 | `src/storage.js` | `chrome.storage.sync` split into several items (one per project) to stay under the 8 KB-per-item quota, with batched writes; `storage.local` for the calendar cache and tokens |
 | `src/page-state.js` | Shared page lifecycle: load, migrate, save, follow changes from other tabs, the newer-version lock |
 | `src/gcal.js`, `src/outlook.js` | Google sign-in via `chrome.identity.getAuthToken`; Outlook via `launchWebAuthFlow` + OAuth 2.0 PKCE |
 | `src/todoist-api.js`, `src/todoist-sync.js` | Todoist API v1 client, and the pull/push loop around the rules in `logic.js` |
+| `src/bookmarks-access.js` | The optional bookmarks permission: asking, giving back, and the user's choice |
 | **Pages** | |
-| `newtab.html`, `src/newtab.js`, `src/calendar-view.js`, `src/focus-timer.js` | The new tab |
+| `newtab.html`, `src/newtab.js`, `src/calendar-view.js`, `src/focus-timer.js`, `src/bookmarks-view.js` | The new tab |
 | `projects.html`, `src/projects-page.js` | Projects (bosses, adventures or battles), trophies, Todoist import |
-| `settings.html`, `src/settings-page.js` | Mode picker and Todoist connection |
+| `settings.html`, `src/settings-page.js` | Mode picker, bookmarks switch and Todoist connection |
 | `hero.html`, `pet.html`, `monsters.html` and their `src/*-page.js` | Each mode's own page |
 | `src/portrait.js`, `src/boss-art.js`, `src/creature-art.js` | Original SVG art, drawn in code |
 | `src/popups.js` | LitRPG-style system messages |
@@ -211,4 +217,5 @@ The full policy is in [`docs/privacy.md`](docs/privacy.md). In short:
 - Calendar events are fetched straight from Google and Microsoft with read-only access and cached on
   this computer only. Outlook and Todoist tokens never leave this computer except to go to their
   own service.
+- Bookmarks, if you turn them on, are read on each new tab and never saved, synced or sent.
 - There's no Daily Safar server, and no analytics.

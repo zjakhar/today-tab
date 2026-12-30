@@ -15,6 +15,7 @@ import { themeFor, fill } from "./themes.js";
 import { initFocusTimer } from "./focus-timer.js";
 import { createTodoistSync } from "./todoist-sync.js";
 import { initCalendar, renderCalendar } from "./calendar-view.js";
+import { initBookmarks } from "./bookmarks-view.js";
 
 const els = {
   greeting: document.getElementById("greeting"),
@@ -619,6 +620,9 @@ function enterReadOnly() {
 }
 
 async function init() {
+  // Independent of the tasks: it reads nothing from the state, and shows even in read-only mode.
+  initBookmarks(document.getElementById("bookmarks"));
+
   storage.onNewerVersion(enterReadOnly);
   const stored = await storage.load();
   if (logic.isNewerVersion(stored)) {

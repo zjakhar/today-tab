@@ -23,6 +23,10 @@
     "alarms",
     "notifications"
   ],
+  "optional_permissions": [
+    "bookmarks",
+    "favicon"
+  ],
   "oauth2": {
     "client_id": "152335275639-uoc4esgii9tuuorhm9b36q4i7kvpo453.apps.googleusercontent.com",
     "scopes": [
